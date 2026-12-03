@@ -10,6 +10,7 @@ interface MapLoadingState {
   owner: symbol;
   message: string;
   failed: boolean;
+  silent?: boolean;
   retry: () => void;
 }
 
@@ -72,8 +73,9 @@ interface GameStatusStore {
   isMapLoading: boolean;
   mapLoading: MapLoadingState | null;
   setIsMapLoading: (isLoading: boolean) => void;
-  beginMapLoading: (owner: symbol, retry: () => void) => void;
+  beginMapLoading: (owner: symbol, retry: () => void, silent?: boolean) => void;
   updateMapLoading: (owner: symbol, message: string, failed?: boolean) => void;
+  revealMapLoading: (owner: symbol) => void;
   finishMapLoading: (owner: symbol) => void;
   uiScale: number;
   setUIScale: (scale: number) => void;
@@ -328,14 +330,29 @@ const useGameStatusStore = create<GameStatusStore>()(
             ...(isLoading ? { pendingInstantWarpTarget: null } : {}),
           });
         },
-        beginMapLoading: (owner, retry) => set({
+        beginMapLoading: (owner, retry, silent = false) => set({
           isMapLoading: true,
-          mapLoading: { owner, message: "Preparing the world...", failed: false, retry },
+          mapLoading: { owner, message: "Preparing the world...", failed: false, silent, retry },
           pendingInstantWarpTarget: null,
         }),
         updateMapLoading: (owner, message, failed = false) => {
           const loading = get().mapLoading;
-          if (loading?.owner === owner) set({ mapLoading: { ...loading, message, failed } });
+          if (loading?.owner === owner) {
+            set({
+              mapLoading: {
+                ...loading,
+                message,
+                failed,
+                silent: failed ? false : loading.silent,
+              },
+            });
+          }
+        },
+        revealMapLoading: (owner) => {
+          const loading = get().mapLoading;
+          if (loading?.owner === owner && loading.silent) {
+            set({ mapLoading: { ...loading, silent: false } });
+          }
         },
         finishMapLoading: (owner) => {
           if (get().mapLoading?.owner === owner) set({ isMapLoading: false, mapLoading: null });

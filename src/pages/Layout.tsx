@@ -163,10 +163,23 @@ const MainContainer = styled.div<MainContainerProps>`
     `}
 `;
 
+const SilentBlackOverlay = styled.div`
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 999999;
+  background-color: #000000;
+  pointer-events: auto;
+`;
+
 const GlobalLoadingOverlay = () => {
   const isMapLoading = useGameStatusStore((state) => state.isMapLoading);
   const loading = useGameStatusStore((state) => state.mapLoading);
   if (!isMapLoading) return null;
+  if (loading?.silent && !loading.failed) {
+    return <SilentBlackOverlay data-testid="world-loading-screen" />;
+  }
   return <LoadingScreen
     isIndeterminate={!loading?.failed}
     isGlobal

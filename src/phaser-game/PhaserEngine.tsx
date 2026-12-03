@@ -22,6 +22,7 @@ const GameContainer = styled.div<{ $sidebarCollapsed: boolean }>`
     width: 100%;
     height: 100%;
     touch-action: none;
+    image-rendering: pixelated;
   }
 
   @media (max-width: 850px), (pointer: coarse) {
@@ -77,8 +78,8 @@ const PhaserEngine: React.FC<PhaserEngineProps> = ({ isActive = true }) => {
         if (!isActive || !containerRef.current || !gameRef.current) return;
         const container = containerRef.current;
         const resizeGame = () => {
-            const width = Math.max(Math.round(container.clientWidth), 320);
-            const height = Math.max(Math.round(container.clientHeight), 320);
+            const width = Math.max(Math.floor(container.clientWidth / 2) * 2, 320);
+            const height = Math.max(Math.floor(container.clientHeight / 2) * 2, 320);
             gameRef.current?.scale.resize(width, height);
         };
         const observer = new ResizeObserver(resizeGame);

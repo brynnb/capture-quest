@@ -82,17 +82,19 @@ export class CutsceneSpriteController {
     const initialSpriteKey = spriteName
       ? actorManager.getSpriteKey(spriteName)
       : "actor-fallback";
-    const initialTexture = this.deps.scene.textures.exists(initialSpriteKey)
-      ? initialSpriteKey
-      : "actor-fallback";
+    const hasTexture = this.deps.scene.textures.exists(initialSpriteKey);
+    const initialTexture = hasTexture ? initialSpriteKey : "actor-fallback";
 
     const sprite = this.deps.scene.add.sprite(posX, posY, initialTexture);
+    if (!hasTexture && spriteName) {
+      sprite.setVisible(false);
+    }
     this.setSpriteFrame(sprite, "DOWN", false);
     this.deps.mapContainer().add(sprite);
     this.deps.mapContainer().bringToTop(sprite);
     this.sprites.set(actor, sprite);
 
-    if (spriteName) {
+    if (spriteName && !hasTexture) {
       actorManager
         .loadActorSprite(spriteName)
         .then((spriteKey) => {
@@ -103,6 +105,7 @@ export class CutsceneSpriteController {
           ) {
             sprite.setTexture(spriteKey);
             this.setSpriteFrame(sprite, "DOWN", false);
+            sprite.setVisible(true);
           }
         })
         .catch((error) => {

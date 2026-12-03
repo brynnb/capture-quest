@@ -436,8 +436,9 @@ export class TileViewer extends Scene {
       }
     });
 
-    // Preload common tiles
+    // Preload common tiles and core cutscene NPC sprites (Oak, Blue, Elite Four, etc.)
     this.tileManager.preloadCommonTiles();
+    this.actorManager.queueCutsceneSpritePreloads();
   }
 
   create(data?: Record<string, unknown>) {
@@ -455,6 +456,7 @@ export class TileViewer extends Scene {
     // Both must retire window/store subscriptions before another game is created.
     this.events.once("shutdown", this.cleanupResources, this);
     this.events.once("destroy", this.cleanupResources, this);
+    this.events.on("prerender", this.snapCameraToScreenPixels, this);
 
     // Create map container - ensure any existing one is destroyed first
     const existingContainer = this.children.getByName("mapContainer");
@@ -1992,6 +1994,14 @@ export class TileViewer extends Scene {
     this.overlays?.positionSafariHUD();
   }
 
+  private snapCameraToScreenPixels(): void {
+    const camera = this.cameras?.main;
+    if (!camera || camera.zoom < 1) return;
+    const zoom = camera.zoom;
+    camera.scrollX = Math.round(camera.scrollX * zoom) / zoom;
+    camera.scrollY = Math.round(camera.scrollY * zoom) / zoom;
+  }
+
   update() {
     this.interactionController?.update();
     this.mapLoader?.updateOverworldStreaming();
@@ -2237,8 +2247,9 @@ export class TileViewer extends Scene {
       }
     }
 
-    // Remove resize listener
+    // Remove resize and prerender listeners
     this.scale.off("resize", this.handleResize, this);
+    this.events.off("prerender", this.snapCameraToScreenPixels, this);
 
     // Remove all event listeners
     this.input.off("pointermove");

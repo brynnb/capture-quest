@@ -39,7 +39,7 @@ export function createPhaserGame(parent: HTMLElement): Phaser.Game {
   return new Phaser.Game({
     ...phaserConfig,
     parent,
-    width: Math.max(parent.clientWidth, 320),
-    height: Math.max(parent.clientHeight, 320),
+    width: Math.max(Math.floor(parent.clientWidth / 2) * 2, 320),
+    height: Math.max(Math.floor(parent.clientHeight / 2) * 2, 320),
   });
 }

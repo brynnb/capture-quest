@@ -179,6 +179,8 @@ export class TileViewerWarpEvents {
         this.deps.scene.game.registry.remove("warpAnimationDirection");
       }
       this.deps.scene.game.registry.set("useOverworldSavedCamera", false);
+      this.deps.scene.game.registry.set("quickWarpTransition", true);
+      await this.fadeOutBeforeSceneReset();
       this.deps.resetScene(false);
       return;
     }
@@ -209,5 +211,25 @@ export class TileViewerWarpEvents {
     if (direction) {
       movement.syncDirection(direction);
     }
+  }
+
+  private fadeOutBeforeSceneReset(): Promise<void> {
+    const camera = this.deps.scene.cameras?.main;
+    if (!camera || typeof camera.fadeOut !== "function") {
+      return Promise.resolve();
+    }
+    return new Promise((resolve) => {
+      let settled = false;
+      const done = () => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        camera.off?.("camerafadeoutcomplete", done);
+        resolve();
+      };
+      const timer = setTimeout(done, 180);
+      camera.once?.("camerafadeoutcomplete", done);
+      camera.fadeOut(130, 0, 0, 0);
+    });
   }
 }

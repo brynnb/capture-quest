@@ -12,6 +12,10 @@ import { OVERWORLD_CHUNK_SIZE_TILES } from "../services/OverworldChunkPlanner";
 import { isWorldInputFrozen } from "../utils/worldInputGuard";
 import { OVERWORLD_OVERVIEW_IMAGE_NAME_PREFIX } from "./OverworldOverviewLayer";
 import { refreshWorldTextureSampling } from "./worldTextureSampling";
+import {
+  ensureSharpBilinearPipeline,
+  SHARP_BILINEAR_PIPELINE_KEY,
+} from "./SharpBilinearPipeline";
 
 interface LocalActorPositionOverride {
   x: number;
@@ -729,11 +733,19 @@ export class MapRenderer {
   private refreshRenderTextureSampling(
     renderTextures: Iterable<Phaser.GameObjects.RenderTexture>,
   ): void {
+    const useSharpBilinear = ensureSharpBilinearPipeline(this.scene);
     const refreshed = new Set<Phaser.GameObjects.RenderTexture>();
     for (const renderTexture of renderTextures) {
       if (refreshed.has(renderTexture)) continue;
       refreshed.add(renderTexture);
-      refreshWorldTextureSampling(this.scene, renderTexture.texture);
+      if (useSharpBilinear && typeof renderTexture.setPipeline === "function") {
+        renderTexture.setPipeline(SHARP_BILINEAR_PIPELINE_KEY);
+      }
+      refreshWorldTextureSampling(
+        this.scene,
+        renderTexture.texture,
+        useSharpBilinear,
+      );
     }
   }
 

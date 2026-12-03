@@ -18,9 +18,11 @@ import {
 } from "./OverworldChunkStream";
 import {
   OVERWORLD_CHUNK_SIZE_TILES,
+  overworldChunksCoveringBounds,
   type CameraWorldView,
   type InclusiveTileBounds,
 } from "./OverworldChunkPlanner";
+import { warmMapCache } from "./WarmMapCache";
 import { TileManager, ActorManager, UiManager } from "../managers";
 import useGameStatusStore from "@/stores/GameStatusStore";
 import usePlayerCharacterStore from "@/stores/PlayerCharacterStore";
@@ -75,7 +77,9 @@ export class MapLoader {
   private captureActorReadView: () => (actors: PhaserActor[]) => PhaserActor[];
   private mapLoadGeneration = 0;
   private mapLoadingOwner: symbol | null = null;
+  private silentRevealTimer: ReturnType<typeof setTimeout> | null = null;
   private mapRequestAbort: AbortController | null = null;
+  private preloadAbort: AbortController | null = null;
   private overworldChunkStream: OverworldChunkStream | null = null;
   private readonly overworldOverviewLayer: OverworldOverviewLayer;
   private lastOverworldStreamUpdateAt = 0;
@@ -124,8 +128,10 @@ export class MapLoader {
 
   async loadMapData(mapId: number) {
     const loadGeneration = ++this.mapLoadGeneration;
-    this.beginLoading(loadGeneration, () => { void this.loadMapData(mapId); });
+    const quickTransition = this.consumeQuickWarpTransition();
+    this.beginLoading(loadGeneration, () => { void this.loadMapData(mapId); }, quickTransition);
     let readyForWorldInput = false;
+    this.cancelBackgroundPreloads();
     this.mapRequestAbort?.abort();
     const mapRequestAbort = new AbortController();
     this.mapRequestAbort = mapRequestAbort;
@@ -137,7 +143,7 @@ export class MapLoader {
       if (!this.mapDataService.isReady()) {
         throw new Error("The server connection is not ready.");
       }
-      await this.mapDataService.ensureRuntimeTileCatalogCurrent(true);
+      await this.mapDataService.ensureRuntimeTileCatalogCurrent(!quickTransition);
       if (!this.isLoadCurrent(loadGeneration)) return;
 
       // Show loading text
@@ -172,13 +178,17 @@ export class MapLoader {
       const sceneForDest = this.scene as any; // eslint-disable-line @typescript-eslint/no-explicit-any
       const warpDX = sceneForDest.warpDestX ?? undefined;
       const warpDY = sceneForDest.warpDestY ?? undefined;
+      const characterId = usePlayerCharacterStore.getState().characterProfile?.id;
+      const warmInterior = warmMapCache.getInterior(characterId, mapId);
       const cached = this.mapDataService.getSnapshot(mapId);
       const hasWarpDestination = warpDX !== undefined && warpDY !== undefined;
       await this.mapDataService.prepareMapLoad(mapId, mapRequestAbort.signal);
       if (!this.isLoadCurrent(loadGeneration)) return;
-      const mapInfo = hasWarpDestination || !cached
-        ? await this.mapDataService.fetchMapInfo(mapId, mapRequestAbort.signal)
-        : cached.mapInfo;
+      const mapInfo = warmInterior
+        ? warmInterior.mapInfo
+        : hasWarpDestination || !cached
+          ? await this.mapDataService.fetchMapInfo(mapId, mapRequestAbort.signal)
+          : cached.mapInfo;
       if (!this.isLoadCurrent(loadGeneration)) return;
 
       if (!mapInfo) {
@@ -190,8 +200,10 @@ export class MapLoader {
 
       this.setLoadingText("Loading terrain...");
 
-      // Fetch tiles
-      let tiles = await this.mapDataService.fetchTiles(mapId, mapRequestAbort.signal);
+      // Reuse preloaded interior tiles when available, otherwise fetch from server
+      let tiles = warmInterior
+        ? (this.mapDataService.adoptWarmTiles?.(warmInterior.tiles) ?? warmInterior.tiles)
+        : await this.mapDataService.fetchTiles(mapId, mapRequestAbort.signal);
       if (!this.isLoadCurrent(loadGeneration)) return;
 
       this.setLoadingText("Loading terrain...");
@@ -225,8 +237,10 @@ export class MapLoader {
 
       let warps: PhaserWarp[] = [];
       try {
-        // Fetch warps for this map
-        warps = await this.mapDataService.fetchWarps(mapId, mapRequestAbort.signal);
+        // Reuse preloaded warps when available, otherwise fetch for this map
+        warps = warmInterior
+          ? warmInterior.warps
+          : await this.mapDataService.fetchWarps(mapId, mapRequestAbort.signal);
       } catch (warpError) {
         // A failed owned read is not an empty warp catalog. Let the existing
         // map-load failure boundary own retry/retirement.
@@ -302,6 +316,7 @@ export class MapLoader {
         warps,
         actors: actors.filter((actor) => actor.objectType !== "player"),
       });
+      warmMapCache.setInterior(characterId, mapId, { mapInfo, tiles, warps });
 
       // Update state with all loaded data
       this.setState({ tiles, items, warps, actors });
@@ -343,20 +358,21 @@ export class MapLoader {
         this.uiManager.setModeText(`Map View: ${mapInfo.name}`);
       }
 
-      // Fade in from black (matches the fade-out in WarpManager)
-      this.scene.cameras.main.fadeIn(200, 0, 0, 0);
+      // Fade in from black (matches the fade-out in TileViewerWarpEvents)
+      this.scene.cameras.main.fadeIn(quickTransition ? 160 : 200, 0, 0, 0);
 
       this.setLoadingText("Preparing your character...");
-      await (this.scene as any).playPendingWarpExitAnimation?.(200); // eslint-disable-line @typescript-eslint/no-explicit-any
+      await (this.scene as any).playPendingWarpExitAnimation?.(quickTransition ? 160 : 200); // eslint-disable-line @typescript-eslint/no-explicit-any
       if (!this.isLoadCurrent(loadGeneration)) return;
       await this.recoverLoadedOwnership(loadGeneration, mapRequestAbort.signal);
       if (!this.isLoadCurrent(loadGeneration)) return;
       if (mapInfo.name) {
         PhaserNet.requestMapScripts(mapInfo.name);
       }
-      await this.waitForPresentedFrame(mapRequestAbort.signal);
+      await this.waitForPresentedFrame(mapRequestAbort.signal, !quickTransition);
       if (!this.isLoadCurrent(loadGeneration)) return;
       readyForWorldInput = true;
+      void this.preloadAdjacentMaps(mapId, warps, loadGeneration);
     } catch (error: unknown) {
       if (!this.isLoadCurrent(loadGeneration)) return;
       if (error instanceof RuntimeAssetReloadRequestedError) {
@@ -374,20 +390,23 @@ export class MapLoader {
 
   async loadOverworldData(options: MapLoadOptions = {}) {
     const loadGeneration = ++this.mapLoadGeneration;
-    this.beginLoading(loadGeneration, () => { void this.loadOverworldData(options); });
+    const quickTransition = !options.viewOnly && this.consumeQuickWarpTransition();
+    this.beginLoading(loadGeneration, () => { void this.loadOverworldData(options); }, quickTransition);
+    this.cancelBackgroundPreloads();
     this.mapRequestAbort?.abort();
     const mapRequestAbort = new AbortController();
     this.mapRequestAbort = mapRequestAbort;
     let readyForWorldInput = false;
     this.stopOverworldStreaming();
     this.mapDataService.beginOwnedTileView();
+    this.mapDataService.hydrateWarmOverworldChunks?.();
     (this.scene as any).mapLoadInProgress = true; // eslint-disable-line @typescript-eslint/no-explicit-any
     try {
       // Check if network is ready
       if (!this.mapDataService.isReady()) {
         throw new Error("The server connection is not ready.");
       }
-      await this.mapDataService.ensureRuntimeTileCatalogCurrent(true);
+      await this.mapDataService.ensureRuntimeTileCatalogCurrent(!quickTransition);
       if (!this.isLoadCurrent(loadGeneration)) return;
 
       // Show loading text
@@ -424,15 +443,19 @@ export class MapLoader {
       const sceneForDest = this.scene as any; // eslint-disable-line @typescript-eslint/no-explicit-any
       const warpDX = sceneForDest.warpDestX ?? undefined;
       const warpDY = sceneForDest.warpDestY ?? undefined;
+      const characterId = usePlayerCharacterStore.getState().characterProfile?.id;
+      const warmOverworld = warmMapCache.getOverworldMeta(characterId);
       const cached = this.mapDataService.getSnapshot(mapId);
       const hasWarpDestination = warpDX !== undefined && warpDY !== undefined;
       if (!options.viewOnly) {
         await this.mapDataService.prepareMapLoad(mapId, mapRequestAbort.signal);
         if (!this.isLoadCurrent(loadGeneration)) return;
       }
-      const mapInfo = hasWarpDestination || !cached
-        ? await this.mapDataService.fetchMapInfo(mapId, mapRequestAbort.signal)
-        : cached.mapInfo;
+      const mapInfo = warmOverworld
+        ? warmOverworld.mapInfo
+        : hasWarpDestination || !cached
+          ? await this.mapDataService.fetchMapInfo(mapId, mapRequestAbort.signal)
+          : cached.mapInfo;
       if (!this.isLoadCurrent(loadGeneration)) return;
       this.setState({ mapInfo });
       if (!options.viewOnly) {
@@ -458,8 +481,11 @@ export class MapLoader {
         ? cached.actors
         : await this.mapDataService.fetchActors(mapId, mapRequestAbort.signal);
       if (!this.isLoadCurrent(loadGeneration)) return;
-      const warps = await this.mapDataService.fetchWarps(mapId, mapRequestAbort.signal);
+      const warps = warmOverworld
+        ? warmOverworld.warps
+        : await this.mapDataService.fetchWarps(mapId, mapRequestAbort.signal);
       if (!this.isLoadCurrent(loadGeneration)) return;
+      warmMapCache.setOverworldMeta(characterId, mapInfo, warps);
 
       // Preload actor sprites before rendering
       if (allActors.length > 0) {
@@ -652,17 +678,17 @@ export class MapLoader {
       await this.overworldChunkStream.initialize(initialCamera);
       if (loadGeneration !== this.mapLoadGeneration) return;
 
-      // Fade in from black (matches the fade-out in WarpManager)
-      this.scene.cameras.main.fadeIn(200, 0, 0, 0);
+      // Fade in from black (matches the fade-out in TileViewerWarpEvents)
+      this.scene.cameras.main.fadeIn(quickTransition ? 160 : 200, 0, 0, 0);
 
       this.setLoadingText("Preparing your character...");
-      await (this.scene as any).playPendingWarpExitAnimation?.(200); // eslint-disable-line @typescript-eslint/no-explicit-any
+      await (this.scene as any).playPendingWarpExitAnimation?.(quickTransition ? 160 : 200); // eslint-disable-line @typescript-eslint/no-explicit-any
       if (!this.isLoadCurrent(loadGeneration)) return;
       if (!options.viewOnly) {
         await this.recoverLoadedOwnership(loadGeneration, mapRequestAbort.signal);
         if (!this.isLoadCurrent(loadGeneration)) return;
       }
-      await this.waitForPresentedFrame(mapRequestAbort.signal);
+      await this.waitForPresentedFrame(mapRequestAbort.signal, !quickTransition);
       if (!this.isLoadCurrent(loadGeneration)) return;
       readyForWorldInput = true;
     } catch (error: unknown) {
@@ -688,12 +714,38 @@ export class MapLoader {
     }
   }
 
-  private beginLoading(generation: number, retry: () => void): void {
+  private consumeQuickWarpTransition(): boolean {
+    const registry = this.scene?.game?.registry;
+    if (!registry || typeof registry.get !== "function") return false;
+    const isQuick = registry.get("quickWarpTransition") === true;
+    if (isQuick) {
+      registry.remove?.("quickWarpTransition");
+    }
+    return isQuick;
+  }
+
+  private clearSilentRevealTimer(): void {
+    if (this.silentRevealTimer !== null) {
+      clearTimeout(this.silentRevealTimer);
+      this.silentRevealTimer = null;
+    }
+  }
+
+  private beginLoading(generation: number, retry: () => void, silent = false): void {
+    this.clearSilentRevealTimer();
     const owner = Symbol("map loading");
     this.mapLoadingOwner = owner;
     useGameStatusStore.getState().beginMapLoading(owner, () => {
       if (this.mapLoadingOwner === owner && this.isLoadCurrent(generation)) retry();
-    });
+    }, silent);
+    if (silent) {
+      this.silentRevealTimer = setTimeout(() => {
+        this.silentRevealTimer = null;
+        if (this.mapLoadingOwner === owner && this.isLoadCurrent(generation)) {
+          useGameStatusStore.getState().revealMapLoading(owner);
+        }
+      }, 1200);
+    }
   }
 
   private setLoadingText(message: string): void {
@@ -704,6 +756,7 @@ export class MapLoader {
   }
 
   private showLoadingFailure(message: string): void {
+    this.clearSilentRevealTimer();
     this.uiManager.setLoadingText(message);
     if (this.mapLoadingOwner) {
       useGameStatusStore.getState().updateMapLoading(this.mapLoadingOwner, message, true);
@@ -711,6 +764,7 @@ export class MapLoader {
   }
 
   private finishLoading(): void {
+    this.clearSilentRevealTimer();
     this.uiManager.hideLoadingText();
     (this.scene as any).mapLoadInProgress = false; // eslint-disable-line @typescript-eslint/no-explicit-any
     if (this.mapLoadingOwner) useGameStatusStore.getState().finishMapLoading(this.mapLoadingOwner);
@@ -808,12 +862,22 @@ export class MapLoader {
   // Invalidate cached chunks/snapshots without installing a persistent edit.
   invalidateOwnedTileProjection(mapId:number,x:number,y:number):void {
     this.mapDataService.recordCommittedTileUpdate();
-    if(mapId===UNIFIED_OVERWORLD_MAP_ID)this.overworldChunkStream?.invalidateAt(x,y);
+    if(mapId===UNIFIED_OVERWORLD_MAP_ID){
+      warmMapCache.invalidateOverworldTileAt(x,y);
+      this.overworldChunkStream?.invalidateAt(x,y);
+    } else {
+      warmMapCache.invalidateInterior(mapId);
+    }
   }
 
   recordCommittedTileUpdates(mapId:number,updates:readonly CommittedOverworldTileUpdate[]):void {
     this.mapDataService.recordCommittedTileUpdate();
-    if(mapId===UNIFIED_OVERWORLD_MAP_ID)this.applyCommittedOverworldTileUpdates(updates);
+    if(mapId===UNIFIED_OVERWORLD_MAP_ID){
+      for(const u of updates) warmMapCache.invalidateOverworldTileAt(u.x,u.y);
+      this.applyCommittedOverworldTileUpdates(updates);
+    } else {
+      warmMapCache.invalidateInterior(mapId);
+    }
   }
 
   captureTilePresentationView(mapId:number):()=>boolean {
@@ -840,12 +904,156 @@ export class MapLoader {
 
   cleanup(): void {
     this.mapLoadGeneration += 1;
+    this.clearSilentRevealTimer();
+    this.cancelBackgroundPreloads();
     this.mapRequestAbort?.abort();
     this.mapRequestAbort = null;
     this.stopOverworldStreaming();
     (this.scene as any).mapLoadInProgress = false; // eslint-disable-line @typescript-eslint/no-explicit-any
     if (this.mapLoadingOwner) useGameStatusStore.getState().finishMapLoading(this.mapLoadingOwner);
     this.mapLoadingOwner = null;
+  }
+
+  private cancelBackgroundPreloads(): void {
+    this.preloadAbort?.abort();
+    this.preloadAbort = null;
+  }
+
+  /**
+   * Quietly preloads connected interior spaces (and the overworld exit chunk
+   * if an exit door leads back outside) so stepping through adjacent doors is
+   * an instant fade-to-black-and-back transition.
+   */
+  private async preloadAdjacentMaps(
+    currentMapId: number,
+    warps: readonly PhaserWarp[],
+    generation: number,
+  ): Promise<void> {
+    if (!warps || warps.length === 0) return;
+    const characterId = usePlayerCharacterStore.getState().characterProfile?.id;
+    if (!characterId) return;
+
+    this.cancelBackgroundPreloads();
+    const abort = new AbortController();
+    this.preloadAbort = abort;
+    const signal = abort.signal;
+
+    const adjacentInteriorIds: number[] = [];
+    const seenInteriors = new Set<number>([currentMapId]);
+    const overworldExitPoints: Array<{ x: number; y: number }> = [];
+
+    for (const warp of warps) {
+      const destId = warp.destinationMapId;
+      if (destId === undefined || destId === null) continue;
+      if (this.mapDataService.isOverworld?.(destId)) {
+        if (
+          typeof warp.destinationX === "number" &&
+          typeof warp.destinationY === "number"
+        ) {
+          overworldExitPoints.push({
+            x: warp.destinationX,
+            y: warp.destinationY,
+          });
+        }
+      } else if (!seenInteriors.has(destId) && adjacentInteriorIds.length < 6) {
+        seenInteriors.add(destId);
+        adjacentInteriorIds.push(destId);
+      }
+    }
+
+    const stillActive = () =>
+      !signal.aborted &&
+      this.isLoadCurrent(generation) &&
+      usePlayerCharacterStore.getState().characterProfile?.id === characterId;
+
+    // 1. Ensure overworld metadata + exit chunk(s) are warm if this interior exits outside
+    if (overworldExitPoints.length > 0 && stillActive()) {
+      try {
+        let meta = warmMapCache.getOverworldMeta(characterId);
+        if (!meta) {
+          const [owInfo, owWarps] = await Promise.all([
+            this.mapDataService.fetchMapInfo(UNIFIED_OVERWORLD_MAP_ID, signal),
+            this.mapDataService.fetchWarps(UNIFIED_OVERWORLD_MAP_ID, signal),
+          ]);
+          if (!stillActive()) return;
+          warmMapCache.setOverworldMeta(characterId, owInfo, owWarps);
+          meta = { mapInfo: owInfo, warps: owWarps };
+        }
+        const owBounds = this.overworldBoundsFromMapInfo(meta.mapInfo);
+        if (owBounds && typeof this.mapDataService.fetchTilesInBounds === "function") {
+          for (const pt of overworldExitPoints.slice(0, 2)) {
+            if (!stillActive()) return;
+            const chunks = overworldChunksCoveringBounds(
+              { minX: pt.x, minY: pt.y, maxX: pt.x, maxY: pt.y },
+              owBounds,
+            );
+            for (const chunk of chunks) {
+              if (!stillActive()) return;
+              if (warmMapCache.getOverworldChunk(characterId, chunk.key)) continue;
+              const renderBounds = {
+                minX: Math.max(owBounds.minX, chunk.bounds.minX - 1),
+                minY: Math.max(owBounds.minY, chunk.bounds.minY - 1),
+                maxX: Math.min(owBounds.maxX, chunk.bounds.maxX + 1),
+                maxY: Math.min(owBounds.maxY, chunk.bounds.maxY + 1),
+              };
+              const renderTiles = await this.mapDataService.fetchTilesInBounds(
+                UNIFIED_OVERWORLD_MAP_ID,
+                renderBounds,
+                signal,
+              );
+              if (!stillActive()) return;
+              const exactTiles = renderTiles.filter(
+                (t) =>
+                  t.x >= chunk.bounds.minX &&
+                  t.x <= chunk.bounds.maxX &&
+                  t.y >= chunk.bounds.minY &&
+                  t.y <= chunk.bounds.maxY,
+              );
+              warmMapCache.setOverworldChunk(characterId, chunk.key, {
+                bounds: chunk.bounds,
+                tiles: exactTiles,
+                renderBounds,
+                renderTiles,
+              });
+              const tileImages = await this.mapDataService.fetchTileImages();
+              if (!stillActive()) return;
+              await this.tileManager.loadTileImages(tileImages);
+            }
+          }
+        }
+      } catch {
+        // Background preload failures are non-fatal; live load will fetch on demand.
+      }
+    }
+
+    // 2. Preload adjacent interior rooms (tiles, metadata, warps, tile textures, actor sprites)
+    for (const destMapId of adjacentInteriorIds) {
+      if (!stillActive()) return;
+      if (warmMapCache.getInterior(characterId, destMapId)) continue;
+      try {
+        const [adjInfo, adjTiles, adjWarps, adjActors] = await Promise.all([
+          this.mapDataService.fetchMapInfo(destMapId, signal),
+          this.mapDataService.fetchTiles(destMapId, signal),
+          this.mapDataService.fetchWarps(destMapId, signal),
+          this.mapDataService.fetchActors(destMapId, signal).catch(() => []),
+        ]);
+        if (!stillActive()) return;
+        warmMapCache.setInterior(characterId, destMapId, {
+          mapInfo: adjInfo,
+          tiles: adjTiles,
+          warps: adjWarps,
+        });
+        const tileImages = await this.mapDataService.fetchTileImages();
+        if (!stillActive()) return;
+        await this.tileManager.loadTileImages(tileImages);
+        if (!stillActive()) return;
+        if (adjActors.length > 0) {
+          await this.actorManager.preloadActorSprites(adjActors);
+        }
+      } catch {
+        // Ignore background preload errors for individual adjacent rooms.
+      }
+    }
   }
 
   private isLoadCurrent(loadGeneration: number): boolean {

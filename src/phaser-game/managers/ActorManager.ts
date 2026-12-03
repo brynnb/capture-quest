@@ -264,6 +264,57 @@ export class ActorManager {
     }
   }
 
+  /**
+   * Queue core storyline/cutscene NPC sprites into Phaser's preload batch so
+   * dynamically spawned cutscene actors (like Prof. Oak in Pallet Town) never
+   * appear as placeholder squares.
+   */
+  queueCutsceneSpritePreloads(): void {
+    const cutsceneSprites = [
+      "SPRITE_OAK",
+      "SPRITE_BLUE",
+      "SPRITE_RED",
+      "SPRITE_MOM",
+      "SPRITE_GIOVANNI",
+      "SPRITE_ROCKET",
+      "SPRITE_LORELEI",
+      "SPRITE_BRUNO",
+      "SPRITE_AGATHA",
+      "SPRITE_LANCE",
+      "SPRITE_BILL",
+      "SPRITE_MR_FUJI",
+      "SPRITE_CAPTAIN",
+      "SPRITE_SNORLAX",
+      "SPRITE_BIRD",
+      "SPRITE_MONSTER",
+      "SPRITE_SCIENTIST",
+      "SPRITE_GUARD",
+      "SPRITE_SAFARI_ZONE_WORKER",
+      "SPRITE_POKE_BALL",
+      "SPRITE_BOULDER",
+      "SPRITE_FOSSIL",
+      "SPRITE_SUPER_NERD",
+      "SPRITE_GENTLEMAN",
+      "SPRITE_SAILOR",
+      "SPRITE_COOLTRAINER_M",
+      "SPRITE_COOLTRAINER_F",
+      "SPRITE_LINK_RECEPTIONIST",
+    ];
+
+    for (const spriteName of cutsceneSprites) {
+      const spriteFileName =
+        spriteName.replace("SPRITE_", "").toLowerCase() + ".png";
+      const spriteKey = `actor-${spriteFileName.replace(".png", "")}`;
+      this.actorSpriteCache.set(spriteName, spriteKey);
+      if (!this.scene.textures.exists(spriteKey)) {
+        this.scene.load.spritesheet(spriteKey, getSpriteUrl(spriteFileName), {
+          frameWidth: TILE_SIZE,
+          frameHeight: TILE_SIZE,
+        });
+      }
+    }
+  }
+
   clearCache() {
     this.actorSpriteCache.clear();
   }

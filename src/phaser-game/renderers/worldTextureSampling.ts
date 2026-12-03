@@ -42,6 +42,7 @@ function supportsNonPowerOfTwoMipmaps(gl: WebGLRenderingContext): boolean {
 export function refreshWorldTextureSampling(
   scene: Phaser.Scene,
   texture: TextureLike | null | undefined,
+  useSharpBilinear = false,
 ): WorldTextureSamplingMode {
   if (!texture) return "unavailable";
 
@@ -66,7 +67,7 @@ export function refreshWorldTextureSampling(
   const minFilter = canGenerateMipmaps
     ? gl.LINEAR_MIPMAP_LINEAR
     : gl.LINEAR;
-  const magFilter = gl.NEAREST;
+  const magFilter = useSharpBilinear ? gl.LINEAR : gl.NEAREST;
   const previousActiveTexture = gl.getParameter(gl.ACTIVE_TEXTURE) as number;
 
   gl.activeTexture(gl.TEXTURE0);

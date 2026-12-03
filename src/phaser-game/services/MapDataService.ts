@@ -23,6 +23,7 @@ import { UNIFIED_OVERWORLD_MAP_ID } from "../constants";
 import type { MapItem } from "../renderers/MapRenderer";
 import { MapSnapshotCache } from "./MapSnapshotCache";
 import { ensureRuntimeTileCatalogCurrent } from "./RuntimeAssetCompatibility";
+import { warmMapCache } from "./WarmMapCache";
 
 // Default timeout for network requests (10 seconds)
 const REQUEST_TIMEOUT_MS = 10000;
@@ -124,13 +125,19 @@ export class MapDataService {
     renderBounds: TileBoundsRequest = bounds,
     renderTiles: PhaserTile[] = tiles,
   ): void {
-    this.overworldTileChunks.delete(key);
-    this.overworldTileChunks.set(key, {
+    const chunk: CachedTileChunk = {
       bounds,
       tiles,
       renderBounds,
       renderTiles,
-    });
+    };
+    this.overworldTileChunks.delete(key);
+    this.overworldTileChunks.set(key, chunk);
+    for (const tile of renderTiles) {
+      this.knownTileImageIds.add(tile.tileImageId);
+    }
+    const characterId = usePlayerCharacterStore.getState().characterProfile?.id;
+    warmMapCache.setOverworldChunk(characterId, key, chunk);
     while (
       this.overworldTileChunks.size >
       MapDataService.MAX_CACHED_OVERWORLD_CHUNKS
@@ -141,7 +148,37 @@ export class MapDataService {
     }
   }
 
+  hydrateWarmOverworldChunks(): number {
+    const characterId = usePlayerCharacterStore.getState().characterProfile?.id;
+    const entries = warmMapCache.getAllOverworldChunks(characterId);
+    for (const [key, chunk] of entries) {
+      this.overworldTileChunks.delete(key);
+      this.overworldTileChunks.set(key, chunk);
+      for (const tile of chunk.renderTiles) {
+        this.knownTileImageIds.add(tile.tileImageId);
+      }
+      while (
+        this.overworldTileChunks.size >
+        MapDataService.MAX_CACHED_OVERWORLD_CHUNKS
+      ) {
+        const oldestKey = this.overworldTileChunks.keys().next().value;
+        if (oldestKey === undefined) break;
+        this.overworldTileChunks.delete(oldestKey);
+      }
+    }
+    return entries.length;
+  }
+
+  adoptWarmTiles(tiles: PhaserTile[]): PhaserTile[] {
+    this.tileReadViews.set(tiles, this.tileReadRevision);
+    for (const tile of tiles) {
+      this.knownTileImageIds.add(tile.tileImageId);
+    }
+    return tiles;
+  }
+
   invalidateOverworldTileChunkAt(x: number, y: number): void {
+    warmMapCache.invalidateOverworldTileAt(x, y);
     for (const [key, chunk] of this.overworldTileChunks) {
       if (
         x >= chunk.renderBounds.minX &&
