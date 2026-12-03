@@ -70,14 +70,15 @@ every deployment. Import/schema details are in
 [`docs/DATABASE_BOOTSTRAP.md`](docs/DATABASE_BOOTSTRAP.md), and repository-wide
 agent constraints are in [`AGENTS.md`](AGENTS.md).
 
-## Server foundations work
+## Server architecture and status
 
-The active server refactor is on `codex/server-foundations`. See
-[`docs/SERVER_FOUNDATIONS.md`](docs/SERVER_FOUNDATIONS.md) for the current scope,
-implemented checkpoints, remaining work, acceptance criteria and verification
-limits. [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) describes the ownership,
-transaction, lifecycle and protocol design. The goal remains in progress;
-checkpoint commits are local and do not imply a production release.
+The server-authoritative refactor (`codex/server-foundations`) has been merged
+into `main` and closed as a baseline. See
+[`docs/SERVER_FOUNDATIONS.md`](docs/SERVER_FOUNDATIONS.md) for the current
+baseline summary, [`docs/SERVER_COMMAND_AUDIT.md`](docs/SERVER_COMMAND_AUDIT.md)
+for the two-tier command policy and remaining high-leverage cleanup list, and
+[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the ownership, transaction,
+and protocol design.
 
 ## Browser Smoke Tests
 

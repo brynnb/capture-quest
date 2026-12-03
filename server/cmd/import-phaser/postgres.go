@@ -2081,6 +2081,7 @@ func seedCaptureQuestCoordinateTriggersPostgres(pg *sql.DB) error {
 		DELETE FROM phaser_coordinate_triggers
 		WHERE label IN (
 			'PalletTownOakStopsPlayer',
+			'PalletTownOakStopsPlayerRight',
 			'Route22RivalBattleCoords',
 			'Route23BadgeCheckCascadeCoords',
 			'Route23BadgeCheckThunderCoords',
@@ -2099,6 +2100,7 @@ func seedCaptureQuestCoordinateTriggersPostgres(pg *sql.DB) error {
 			'SilphCo7FRivalLowerCoords',
 			'SSAnne2FRivalCoords',
 			'ChampionsRoomRivalEntranceCoords',
+			'ChampionsRoomRivalEntranceRightCoords',
 			'Route24NuggetBridgeRocketCoords'
 		)
 		OR (
@@ -2111,7 +2113,7 @@ func seedCaptureQuestCoordinateTriggersPostgres(pg *sql.DB) error {
 
 	rows := []coordinateTriggerSeed{
 		{"PalletTown", 9999, "PalletTownOakStopsPlayer", 10, 1},
-		{"PalletTown", 9999, "PalletTownOakStopsPlayer", 11, 1},
+		{"PalletTown", 9999, "PalletTownOakStopsPlayerRight", 11, 1},
 		{"Route22", 9999, "Route22RivalBattleCoords", -21, -60},
 		{"Route22", 9999, "Route22RivalBattleCoords", -21, -59},
 		{"Route23", 34, "Route23BadgeCheckCascadeCoords", 8, 136},
@@ -2138,7 +2140,7 @@ func seedCaptureQuestCoordinateTriggersPostgres(pg *sql.DB) error {
 		{"SSAnne2F", 96, "SSAnne2FRivalCoords", 36, 8},
 		{"SSAnne2F", 96, "SSAnne2FRivalCoords", 37, 8},
 		{"ChampionsRoom", 120, "ChampionsRoomRivalEntranceCoords", 3, 7},
-		{"ChampionsRoom", 120, "ChampionsRoomRivalEntranceCoords", 4, 7},
+		{"ChampionsRoom", 120, "ChampionsRoomRivalEntranceRightCoords", 4, 7},
 		{"Route24", 9999, "Route24NuggetBridgeRocketCoords", 190, -219},
 	}
 	stmt, err := pg.Prepare(`

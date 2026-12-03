@@ -1753,6 +1753,13 @@
       "e2eMode": "stateOnly",
       "driver": "coordinate"
     },
+    "pallet_town_oak_stops_player_right": {
+      "chapter": "01_intro_pallet",
+      "storyOrder": 1000001,
+      "kind": "mainline",
+      "e2eMode": "stateOnly",
+      "driver": "coordinate"
+    },
     "pewter_city_super_nerd1_museum_no": {
       "chapter": "02_viridian_pewter",
       "storyOrder": 2005503,

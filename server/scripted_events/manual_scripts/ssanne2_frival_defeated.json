@@ -28,12 +28,14 @@
       "type": "move",
       "actor": "RIVAL",
       "movements": [
-        "LEFT",
-        "LEFT",
-        "LEFT",
         "DOWN",
         "DOWN",
-        "DOWN"
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "DOWN",
+        "LEFT",
+        "LEFT"
       ]
     },
     {

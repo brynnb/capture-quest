@@ -29,10 +29,10 @@
       "type": "move",
       "actor": "RIVAL",
       "movements": [
-        "DOWN",
-        "DOWN",
-        "DOWN",
-        "DOWN"
+        "LEFT",
+        "UP",
+        "UP",
+        "UP"
       ]
     },
     {

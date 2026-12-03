@@ -151,17 +151,12 @@ func publishCommittedTeleport(ses *session.Session, wh *WorldHandler, mapID, x, 
 	sendCommittedWarpNotification(ses, mapID, x, y, "DOWN")
 }
 
-func sendCQItemUseSuccess(ses *session.Session, found *cqitems.CQInventoryItem, message string, newQty uint16, extra ...map[string]interface{}) {
+func sendCQItemUseSuccess(ses *session.Session, found *cqitems.CQInventoryItem, message string, newQty uint16) {
 	payload := map[string]interface{}{
 		"success":    true,
 		"message":    message,
 		"instanceId": found.Instance.ID,
 		"newQty":     newQty,
-	}
-	for _, fields := range extra {
-		for key, value := range fields {
-			payload[key] = StructToMap(value)
-		}
 	}
 	ses.SendStreamJSON(payload, opcodes.CQItemUseResponse)
 }

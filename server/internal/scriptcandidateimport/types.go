@@ -172,6 +172,7 @@ type candidateAction struct {
 	Money             int                   `json:"money"`
 	Coins             int                   `json:"coins"`
 	Actor             string                `json:"actor"`
+	Sprite            string                `json:"sprite,omitempty"`
 	Movements         []string              `json:"movements"`
 	MS                int                   `json:"ms"`
 	MapID             int                   `json:"mapId"`

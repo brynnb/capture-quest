@@ -658,7 +658,7 @@ func (s *Server) registerTileArtStudioRoutes(mux *http.ServeMux) {
 
 // registerHandler is used by internal services.
 func registerHandler(w http.ResponseWriter, r *http.Request) {
-	if !strings.HasPrefix(r.RemoteAddr, "127.0.0.1:") {
+	if !isDirectLoopbackRequest(r) {
 		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}

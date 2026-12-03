@@ -78,6 +78,7 @@ const cancelListeners: Set<CancelListener> = new Set();
 type MoveCallback = (
   actor: string,
   movements: string[],
+  actorId?: number,
 ) => Promise<void>;
 type ShowActorCallback = (
   actor: string,
@@ -85,9 +86,9 @@ type ShowActorCallback = (
   y: number,
   sprite: string,
 ) => void;
-type HideActorCallback = (actor: string) => void;
+type HideActorCallback = (actor: string, actorId?: number) => void;
 type HideObjectCallback = (actorId: number) => void;
-type FaceCallback = (actor: string, direction: string) => void;
+type FaceCallback = (actor: string, direction: string, actorId?: number) => void;
 type InputLockCallback = (locked: boolean) => void;
 
 let onMove: MoveCallback | null = null;
@@ -320,7 +321,7 @@ async function executeAction(
 
     case "move":
       if (action.actor && action.movements && onMove) {
-        await onMove(action.actor, action.movements);
+        await onMove(action.actor, action.movements, action.actorId);
       }
       return isActiveRun(runId);
 
@@ -348,7 +349,7 @@ async function executeAction(
 
     case "hideActor":
       if (action.actor && onHideActor) {
-        onHideActor(action.actor);
+        onHideActor(action.actor, action.actorId);
       }
       return true;
 
@@ -357,7 +358,7 @@ async function executeAction(
 
     case "facePlayer":
       if (action.actor && action.direction && onFace) {
-        onFace(action.actor, action.direction);
+        onFace(action.actor, action.direction, action.actorId);
       }
       return true;
 

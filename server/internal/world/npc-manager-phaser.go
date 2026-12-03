@@ -777,7 +777,7 @@ func (m *PhaserActorManager) broadcastActorUpdate(actor *PhaserActor, originSess
 
 		if actorForSession, ok := m.actorForPresence(actor, presence); ok {
 			// Using SendStreamJSON for reliability as position updates are important
-			ses.SendStreamJSON(StructToMap(&actorForSession), opcodes.PhaserActorPositionUpdate)
+			ses.SendStreamJSON(actorForSession, opcodes.PhaserActorPositionUpdate)
 		}
 	})
 }

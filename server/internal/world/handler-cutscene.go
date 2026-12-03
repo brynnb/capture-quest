@@ -191,6 +191,10 @@ func annotateCutsceneActionsForClient(executionCtx context.Context, cs *Cutscene
 }
 
 func annotateCutsceneActionListForClient(database db.DBTX, actions []CutsceneAction, mapName string, wh *WorldHandler) (bool, error) {
+	return annotateCutsceneActionListWithTempActors(database, actions, mapName, wh, map[string]bool{})
+}
+
+func annotateCutsceneActionListWithTempActors(database db.DBTX, actions []CutsceneAction, mapName string, wh *WorldHandler, tempActors map[string]bool) (bool, error) {
 	changed := false
 	for i := range actions {
 		actionMapName := mapName
@@ -198,6 +202,19 @@ func annotateCutsceneActionListForClient(database db.DBTX, actions []CutsceneAct
 			actionMapName = actions[i].ObjectMapName
 		}
 		switch actions[i].Type {
+		case "showActor":
+			if actions[i].Actor != "" {
+				tempActors[actions[i].Actor] = true
+			}
+		case "move", "facePlayer", "hideActor":
+			actor := actions[i].Actor
+			if actor == "" || actor == "__PLAYER__" || tempActors[actor] || actions[i].ActorID != 0 {
+				continue
+			}
+			if objID, ok := resolveCutsceneActorObjectID(database, actionMapName, actor); ok {
+				actions[i].ActorID = wh.ActorRegistry.GetPhaserID(ActorTypeNPC, objID)
+				changed = true
+			}
 		case "hideObject", "showObject":
 			if actions[i].ActorID != 0 {
 				continue
@@ -212,7 +229,7 @@ func annotateCutsceneActionListForClient(database db.DBTX, actions []CutsceneAct
 			actions[i].ActorID = wh.ActorRegistry.GetPhaserID(ActorTypeNPC, objectIDs[0])
 			changed = true
 		case "parallel":
-			nested, err := annotateCutsceneActionListForClient(database, actions[i].Actions, mapName, wh)
+			nested, err := annotateCutsceneActionListWithTempActors(database, actions[i].Actions, mapName, wh, tempActors)
 			if err != nil {
 				return false, err
 			}
@@ -220,6 +237,36 @@ func annotateCutsceneActionListForClient(database db.DBTX, actions []CutsceneAct
 		}
 	}
 	return changed, nil
+}
+
+// resolveCutsceneActorObjectID resolves a symbolic cutscene actor name (e.g. "RIVAL",
+// "GIOVANNI", "BILL_POKEMON", "SUPER_NERD") to an existing phaser_objects.id on mapName
+// so client cutscenes can animate already-spawned map NPCs without duplicating sprites.
+func resolveCutsceneActorObjectID(database db.DBTX, mapName string, actor string) (int, bool) {
+	if database == nil || mapName == "" || actor == "" {
+		return 0, false
+	}
+	token := strings.ToUpper(strings.TrimSpace(actor))
+	var id int
+	err := database.QueryRow(`
+		SELECT o.id
+		FROM phaser_objects o
+		JOIN phaser_maps m ON m.id = o.map_id
+		WHERE UPPER(m.name) = UPPER($1)
+		  AND o.object_type = 'npc'
+		  AND (
+			UPPER(COALESCE(o.text, '')) LIKE '%_' || $2
+			OR UPPER(COALESCE(o.text, '')) LIKE '%_' || $2 || '1'
+			OR UPPER(COALESCE(o.trainer_class, '')) = $2
+			OR UPPER(COALESCE(o.sprite_name, '')) = 'SPRITE_' || $2
+			OR ($2 = 'RIVAL' AND UPPER(COALESCE(o.sprite_name, '')) = 'SPRITE_BLUE')
+		  )
+		ORDER BY o.id
+		LIMIT 1`, mapName, token).Scan(&id)
+	if err != nil {
+		return 0, false
+	}
+	return id, true
 }
 
 func applyCutsceneActionList(ctx CutsceneActionContext, mapName string, rawActions json.RawMessage, charID int64) ([]CutsceneActionEffect, bool, error) {

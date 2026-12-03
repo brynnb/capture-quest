@@ -33,20 +33,20 @@ export class CutsceneSpriteController {
       onCancelPlayback: () => this.cancelMoves(),
       onReconcile: this.deps.onReconcile,
       onPrizeVendor: this.deps.onPrizeVendor,
-      onMove: (actor: string, movements: string[]): Promise<void> => {
-        return this.moveActor(actor, movements);
+      onMove: (actor: string, movements: string[], actorId?: number): Promise<void> => {
+        return this.moveActor(actor, movements, actorId);
       },
       onShowActor: (actor: string, x: number, y: number, sprite: string) => {
         this.showActor(actor, x, y, sprite);
       },
-      onHideActor: (actor: string) => {
-        this.hideActor(actor);
+      onHideActor: (actor: string, actorId?: number) => {
+        this.hideActor(actor, actorId);
       },
       onHideObject: (actorId: number) => {
         this.deps.onHideObject(actorId);
       },
-      onFace: (actor: string, direction: string) => {
-        this.faceActor(actor, direction);
+      onFace: (actor: string, direction: string, actorId?: number) => {
+        this.faceActor(actor, direction, actorId);
       },
       onInputLock: (locked: boolean) => {
         this.deps.setInputLocked(locked);
@@ -114,28 +114,63 @@ export class CutsceneSpriteController {
     }
   }
 
-  private hideActor(actor: string): void {
+  private hideActor(actor: string, actorId?: number): void {
     const sprite = this.sprites.get(actor);
-    if (!sprite) return;
-
-    sprite.destroy();
-    this.sprites.delete(actor);
+    if (sprite) {
+      sprite.destroy();
+      this.sprites.delete(actor);
+      return;
+    }
+    if (actorId) {
+      this.deps.onHideObject(actorId);
+    }
   }
 
-  private faceActor(actor: string, direction: string): void {
-    const sprite = this.sprites.get(actor);
+  private resolveActorSprite(actor: string, actorId?: number): Phaser.GameObjects.Sprite | undefined {
+    const temp = this.sprites.get(actor);
+    if (temp && temp.active) return temp;
+    if (actorId) {
+      const existing = this.deps.mapRenderer().getActorSprite(actorId);
+      if (existing && existing.active) return existing;
+    }
+    return undefined;
+  }
+
+  private faceActor(actor: string, direction: string, actorId?: number): void {
+    if (actor === "__PLAYER__") {
+      const playerActor = this.deps.getPlayerActor();
+      if (!playerActor) return;
+      const playerSprite = this.deps.mapRenderer().getActorSprite(playerActor.id);
+      if (playerSprite && playerSprite.active) {
+        this.setSpriteFrame(playerSprite, direction, false);
+      }
+      const pos = this.deps.mapRenderer().getActorTilePosition(playerActor.id);
+      const tileX = pos?.x ?? playerActor.x;
+      const tileY = pos?.y ?? playerActor.y;
+      playerActor.actionDirection = direction;
+      if (typeof tileX === "number" && typeof tileY === "number") {
+        this.deps.syncPlayerMovement(tileX, tileY, direction);
+      }
+      return;
+    }
+
+    const sprite = this.resolveActorSprite(actor, actorId);
     if (!sprite || !sprite.active) return;
 
     this.setSpriteFrame(sprite, direction, false);
   }
 
-  private moveActor(actor: string, movements: string[]): Promise<void> {
+  private moveActor(actor: string, movements: string[], actorId?: number): Promise<void> {
     if (actor === "__PLAYER__" && this.deps.getPlayerActor()) {
       return this.movePlayerSprite(movements);
     }
 
-    const sprite = this.sprites.get(actor);
+    const sprite = this.resolveActorSprite(actor, actorId);
     if (!sprite || !sprite.active) return Promise.resolve();
+    const isMapActor = !this.sprites.has(actor) && typeof actorId === "number" && actorId > 0;
+    const trackedPos = isMapActor ? this.deps.mapRenderer().getActorTilePosition(actorId) : null;
+    let mapTileX = trackedPos?.x ?? Math.round((sprite.x - TILE_SIZE / 2) / TILE_SIZE);
+    let mapTileY = trackedPos?.y ?? Math.round((sprite.y - TILE_SIZE / 2) / TILE_SIZE);
 
     return new Promise<void>((resolve) => {
       let tween: Phaser.Tweens.Tween | null = null;
@@ -150,7 +185,7 @@ export class CutsceneSpriteController {
       const doNextStep = () => {
         if (cancelled) return;
         if (stepIndex >= movements.length || !sprite.active) {
-          this.faceActor(actor, lastMove);
+          this.faceActor(actor, lastMove, actorId);
           finish();
           return;
         }
@@ -166,7 +201,7 @@ export class CutsceneSpriteController {
         }
 
         lastMove = move;
-        this.faceActor(actor, move);
+        this.faceActor(actor, move, actorId);
         stepCount++;
         const alternateFlip = stepCount % 2 === 1;
 
@@ -187,7 +222,12 @@ export class CutsceneSpriteController {
           },
           onComplete: () => {
             if (cancelled) return;
-            this.faceActor(actor, move);
+            if (isMapActor && actorId) {
+              mapTileX += delta.dx;
+              mapTileY += delta.dy;
+              this.deps.mapRenderer().snapActorPosition(actorId, mapTileX, mapTileY, move);
+            }
+            this.faceActor(actor, move, actorId);
             doNextStep();
           },
         });

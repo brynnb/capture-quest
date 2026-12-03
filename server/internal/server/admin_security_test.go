@@ -96,3 +96,22 @@ func TestAdminMethodsAreExplicit(t *testing.T) {
 		t.Fatal("admin handler ran for the wrong method")
 	}
 }
+
+func TestRegisterHandlerRequiresDirectLoopback(t *testing.T) {
+	direct := httptest.NewRequest(http.MethodGet, "/register", nil)
+	direct.RemoteAddr = "127.0.0.1:4321"
+	directResp := httptest.NewRecorder()
+	registerHandler(directResp, direct)
+	if directResp.Code != http.StatusOK {
+		t.Fatalf("direct loopback status = %d, want 200", directResp.Code)
+	}
+
+	proxied := httptest.NewRequest(http.MethodGet, "/register", nil)
+	proxied.RemoteAddr = "127.0.0.1:4321"
+	proxied.Header.Set("X-Forwarded-For", "203.0.113.10")
+	proxiedResp := httptest.NewRecorder()
+	registerHandler(proxiedResp, proxied)
+	if proxiedResp.Code != http.StatusForbidden {
+		t.Fatalf("proxied status = %d, want 403", proxiedResp.Code)
+	}
+}

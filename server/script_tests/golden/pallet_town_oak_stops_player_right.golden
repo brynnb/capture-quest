@@ -1,0 +1,53 @@
+Scenario: pallet_town_oak_stops_player_right
+Description: Step onto the right north Pallet Town exit trigger before meeting Oak.
+Character: ScriptSimPalletOakStopRight
+
+Initial state
+  location: PALLET_TOWN[9999] (11,1)
+  flags: none
+  party:
+    none
+  inventory:
+    none
+  hidden objects:
+    none
+  active battle:
+    none
+
+Resolved script
+  label: PalletTownOakStopsPlayerRight
+  map: PALLET_TOWN
+  trigger: coord
+
+Actions
+  - lockInput
+  - playMusic: MUSIC_MEET_PROF_OAK
+  - dialogue: OAK [Hey! Wait! Don't go out!]
+  - facePlayer
+  - showActor
+  - facePlayer
+  - move: OAK [RIGHT UP RIGHT UP RIGHT UP]
+  - dialogueText: OAK TEXT_PALLETTOWN_OAK
+  - move: OAK [LEFT]
+  - movePlayer *: from=(11,1) to=(10,1) steps=[LEFT]
+  - parallel: 2 actions
+  - move: OAK [DOWN DOWN DOWN DOWN DOWN LEFT DOWN DOWN DOWN DOWN DOWN RIGHT RIGHT RIGHT UP]
+  - movePlayer *: from=(10,1) to=(12,12) steps=[DOWN DOWN DOWN DOWN DOWN DOWN LEFT DOWN DOWN DOWN DOWN DOWN RIGHT RIGHT RIGHT]
+  - hideActor
+  - movePlayer *: from=(12,12) to=(12,11) steps=[UP]
+  - screenFade
+  - unlockInput
+  - setsFlags *: EVENT_OAK_APPEARED_IN_PALLET
+  - warp *: map=40 x=5 y=11
+
+Final state
+  location: OAKS_LAB[40] (5,11)
+  flags: EVENT_OAK_APPEARED_IN_PALLET
+  party:
+    none
+  inventory:
+    none
+  hidden objects:
+    none
+  active battle:
+    none

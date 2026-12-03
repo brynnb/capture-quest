@@ -11,12 +11,6 @@
         "mapId": 9999,
         "x": 10,
         "y": 1
-      },
-      {
-        "mapName": "PalletTown",
-        "mapId": 9999,
-        "x": 11,
-        "y": 1
       }
     ]
   },
@@ -33,34 +27,40 @@
       "musicConstant": "MUSIC_MEET_PROF_OAK"
     },
     {
-      "actor": "OAK",
-      "x": 9,
-      "y": 6,
-      "type": "showActor",
-      "sprite": "SPRITE_OAK"
-    },
-    {
-      "actor": "OAK",
-      "type": "move",
-      "movements": [
-        "UP",
-        "UP",
-        "UP",
-        "UP"
-      ]
-    },
-    {
-      "actor": "OAK",
-      "type": "facePlayer",
-      "direction": "DOWN"
-    },
-    {
       "type": "dialogue",
       "lines": [
         "Hey! Wait!",
         "Don't go out!"
       ],
       "speaker": "OAK"
+    },
+    {
+      "actor": "__PLAYER__",
+      "type": "facePlayer",
+      "direction": "DOWN"
+    },
+    {
+      "actor": "OAK",
+      "x": 8,
+      "y": 5,
+      "type": "showActor",
+      "sprite": "SPRITE_OAK"
+    },
+    {
+      "actor": "OAK",
+      "type": "facePlayer",
+      "direction": "UP"
+    },
+    {
+      "actor": "OAK",
+      "type": "move",
+      "movements": [
+        "UP",
+        "RIGHT",
+        "UP",
+        "RIGHT",
+        "UP"
+      ]
     },
     {
       "type": "dialogueText",
@@ -79,6 +79,7 @@
             "DOWN",
             "DOWN",
             "DOWN",
+            "LEFT",
             "DOWN",
             "DOWN",
             "DOWN",
@@ -107,8 +108,7 @@
             "DOWN",
             "RIGHT",
             "RIGHT",
-            "RIGHT",
-            "UP"
+            "RIGHT"
           ]
         }
       ]
@@ -116,6 +116,12 @@
     {
       "actor": "OAK",
       "type": "hideActor"
+    },
+    {
+      "type": "movePlayer",
+      "movements": [
+        "UP"
+      ]
     },
     {
       "ms": 500,

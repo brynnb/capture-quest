@@ -26,6 +26,8 @@
       "type": "move",
       "actor": "ROCKET",
       "movements": [
+        "RIGHT",
+        "RIGHT",
         "DOWN",
         "DOWN",
         "DOWN"

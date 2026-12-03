@@ -805,7 +805,7 @@ func (m *PlayerMovementManager) broadcastSnapshot(snapshot playerMovementSnapsho
 	// Cosmetic refreshes must not retire a local issued animation. Only committed
 	// server path points (or a stopped path) carry authoritative projection.
 	if !serverControlled {
-		ses.SendStreamJSON(StructToMap(*playerActor), opcodes.PhaserActorPositionUpdate)
+		ses.SendStreamJSON(*playerActor, opcodes.PhaserActorPositionUpdate)
 		return
 	}
 	// Forced server-side movement also updates the origin client.

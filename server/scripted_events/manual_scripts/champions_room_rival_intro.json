@@ -11,12 +11,6 @@
         "mapId": 120,
         "x": 3,
         "y": 7
-      },
-      {
-        "mapName": "ChampionsRoom",
-        "mapId": 120,
-        "x": 4,
-        "y": 7
       }
     ]
   },
@@ -29,9 +23,9 @@
       "type": "movePlayer",
       "movements": [
         "UP",
+        "UP",
+        "UP",
         "RIGHT",
-        "UP",
-        "UP",
         "UP"
       ]
     },

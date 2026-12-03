@@ -435,7 +435,7 @@ func HandleTilePropertiesRequest(ses *session.Session, payload []byte, wh *World
 	}
 	defer rows.Close()
 
-	var props []TileProperty
+	props := []TileProperty{}
 	for rows.Next() {
 		var p TileProperty
 		var rawFootTileID sql.NullInt64
@@ -450,7 +450,7 @@ func HandleTilePropertiesRequest(ses *session.Session, payload []byte, wh *World
 		props = append(props, p)
 	}
 
-	ses.SendStreamJSON(StructToMap(props), opcodes.TilePropertiesResponse)
+	ses.SendStreamJSON(props, opcodes.TilePropertiesResponse)
 	log.Printf("[TileEditor] Sent %d tile properties", len(props))
 	return false
 }
@@ -513,12 +513,13 @@ func broadcastTileChanges(wh *WorldHandler, tiles []TileEdit, mapID int, originS
 		return
 	}
 
+	if tiles == nil {
+		tiles = []TileEdit{}
+	}
 	payload := TileEditorBroadcastPayload{
 		Tiles: tiles,
 		MapID: mapID,
 	}
-
-	data := StructToMap(payload)
 
 	isOverworld := mapID == UnifiedOverworldMapID
 
@@ -531,7 +532,7 @@ func broadcastTileChanges(wh *WorldHandler, tiles []TileEdit, mapID int, originS
 		// Check if the player is on the same map
 		playerOnOverworld := presence.MapID == UnifiedOverworldMapID || (wh.ActorManager != nil && wh.ActorManager.IsOverworld(presence.MapID))
 		if presence.MapID == mapID || (isOverworld && playerOnOverworld) {
-			ses.SendStreamJSON(data, opcodes.TileEditorBroadcast)
+			ses.SendStreamJSON(payload, opcodes.TileEditorBroadcast)
 		}
 	})
 }

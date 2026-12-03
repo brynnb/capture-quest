@@ -22,15 +22,17 @@ Resolved script
 Actions
   - lockInput
   - playMusic: MUSIC_MEET_PROF_OAK
-  - showActor
-  - move: OAK [UP UP UP UP]
-  - facePlayer
   - dialogue: OAK [Hey! Wait! Don't go out!]
+  - facePlayer
+  - showActor
+  - facePlayer
+  - move: OAK [UP RIGHT UP RIGHT UP]
   - dialogueText: OAK TEXT_PALLETTOWN_OAK
   - parallel: 2 actions
-  - move: OAK [DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN RIGHT RIGHT RIGHT UP]
-  - movePlayer *: from=(10,1) to=(12,11) steps=[DOWN DOWN DOWN DOWN DOWN DOWN LEFT DOWN DOWN DOWN DOWN DOWN RIGHT RIGHT RIGHT UP]
+  - move: OAK [DOWN DOWN DOWN DOWN DOWN LEFT DOWN DOWN DOWN DOWN DOWN RIGHT RIGHT RIGHT UP]
+  - movePlayer *: from=(10,1) to=(12,12) steps=[DOWN DOWN DOWN DOWN DOWN DOWN LEFT DOWN DOWN DOWN DOWN DOWN RIGHT RIGHT RIGHT]
   - hideActor
+  - movePlayer *: from=(12,12) to=(12,11) steps=[UP]
   - screenFade
   - unlockInput
   - setsFlags *: EVENT_OAK_APPEARED_IN_PALLET

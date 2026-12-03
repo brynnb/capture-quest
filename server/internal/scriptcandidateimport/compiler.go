@@ -33,6 +33,7 @@ func mapCandidateWithResolver(candidate scriptCandidate, coordResolver *coordina
 	if err != nil {
 		return scriptedevents.EventFile{}, err
 	}
+	actionsSource = repairCandidateActions(candidate.ScriptLabel, actionsSource)
 	actions, err := mapActions(actionsSource)
 	if err != nil {
 		return scriptedevents.EventFile{}, err
@@ -114,6 +115,84 @@ func splitTopLevelWarpAction(actions []candidateAction) ([]candidateAction, *scr
 		}
 	}
 	return result, warp, nil
+}
+
+// repairCandidateActions fixes known pokered-to-CaptureQuest motion/coordinate
+// discrepancies in extracted candidates without modifying the extractor DB:
+//   - LancesRoomWalkToLance: pokered executes wSimulatedJoypadStates RLE lists
+//     in reverse order (LEFTx6, DOWNx7, LEFTx12, UPx12 from (24,16) -> (6,11)).
+//   - BillsHouseBillExitsMachine: pokered hSpriteMapXCoord/YCoord include the
+//     +4 border-block offset, so (5,6) maps to tile (1,2) -> walks to (4,4).
+//   - ViridianCityGymLockedBlocked: stepping DOWN from (32,8) hops the ledge at
+//     (32,9) onto (32,10), which is 2 tiles south in CaptureQuest.
+func repairCandidateActions(scriptLabel string, actions []candidateAction) []candidateAction {
+	switch scriptLabel {
+	case "LancesRoomWalkToLance":
+		out := make([]candidateAction, len(actions))
+		copy(out, actions)
+		for i := range out {
+			if out[i].Type == "movePlayer" && len(out[i].Movements) > 1 {
+				rev := make([]string, len(out[i].Movements))
+				for j := range out[i].Movements {
+					rev[j] = out[i].Movements[len(out[i].Movements)-1-j]
+				}
+				out[i].Movements = rev
+			}
+		}
+		return out
+	case "BillsHouseBillExitsMachine":
+		out := make([]candidateAction, len(actions))
+		copy(out, actions)
+		for i := range out {
+			if out[i].Type == "showActor" && out[i].Actor == "BILL_1" && out[i].X == 5 && out[i].Y == 6 {
+				out[i].X = 1
+				out[i].Y = 2
+				out[i].Sprite = "SPRITE_SUPER_NERD"
+			}
+		}
+		return out
+	case "CeruleanCityRivalEncounter":
+		// Overworld offset for CERULEAN_CITY is (170, -198); CeruleanCity_NPC_1 starts at local (20, 2) -> (190, -196).
+		out := make([]candidateAction, len(actions))
+		copy(out, actions)
+		for i := range out {
+			if out[i].Type == "showActor" && out[i].Actor == "RIVAL" {
+				out[i].X = 190
+				out[i].Y = -196
+				out[i].Sprite = "SPRITE_BLUE"
+			}
+		}
+		return out
+	case "Route22Rival1Encounter", "Route22Rival2Encounter":
+		// Overworld offset for ROUTE_22 is (-50, -64); Route22_NPC_1/2 start at local (25, 5) -> (-25, -59)
+		// and walk RIGHT toward the player at (-21, -59/-60) per Route22RivalMovementData.
+		out := make([]candidateAction, len(actions))
+		copy(out, actions)
+		for i := range out {
+			switch out[i].Type {
+			case "showActor":
+				out[i].X = -25
+				out[i].Y = -59
+				out[i].Sprite = "SPRITE_BLUE"
+			case "move":
+				out[i].Movements = []string{"RIGHT", "RIGHT", "RIGHT"}
+			case "facePlayer":
+				out[i].Direction = "RIGHT"
+			}
+		}
+		return out
+	case "ViridianCityGymLockedBlocked":
+		out := make([]candidateAction, len(actions))
+		copy(out, actions)
+		for i := range out {
+			if out[i].Type == "movePlayer" && len(out[i].Movements) == 1 && out[i].Movements[0] == "DOWN" {
+				out[i].Movements = []string{"DOWN", "DOWN"}
+			}
+		}
+		return out
+	default:
+		return actions
+	}
 }
 
 func normalizeCandidateCoordinates(coords []scriptedevents.EventCoordinate, mapName string, coordResolver *coordinateResolver) []scriptedevents.EventCoordinate {
@@ -303,12 +382,16 @@ func mapActions(actions []candidateAction) ([]json.RawMessage, error) {
 			if action.Actor == "" {
 				return nil, fmt.Errorf("showActor missing actor")
 			}
-			result = append(result, rawAction(map[string]any{
+			mapped := map[string]any{
 				"type":  "showActor",
 				"actor": action.Actor,
 				"x":     action.X,
 				"y":     action.Y,
-			}))
+			}
+			if action.Sprite != "" {
+				mapped["sprite"] = action.Sprite
+			}
+			result = append(result, rawAction(mapped))
 		case "hideActor":
 			if action.Actor == "" {
 				return nil, fmt.Errorf("hideActor missing actor")

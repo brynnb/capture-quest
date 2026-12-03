@@ -109,6 +109,14 @@
   persist, reload, and broadcast. Preserve native-coordinate provenance and
   explicit erased-original state.
 
+## Engineering scope and proportionality
+
+- Match engineering rigor to actual player impact on a single-host indie MMO:
+  - **Tier 1 (high-value / anti-dupe)**: Accounts, character create/delete, catching, party/PC storage, inventory, shops, trades, and battle rewards. Keep atomic transactions, server-side ownership checks, and replay safety here.
+  - **Tier 2 (low-stakes / recoverable)**: Field moves (`CUT`, `FLASH`, `STRENGTH`, `SURF`, `FLY`, `DIG`, `TELEPORT`), elevators, Warp Home, options, dialogue/informational reads, and ordinary steps. Validate on the server, mutate cleanly, and rely on reconnect state reload—do **not** add new durable receipt tables, revision counters, or SIGKILL crash-recovery E2E specs for Tier 2 actions.
+- The `server-foundations` audit is **closed as a baseline** (see `docs/SERVER_FOUNDATIONS.md` and `docs/SERVER_COMMAND_AUDIT.md`). Do not reopen the 90-opcode audit loop or append running journals to `docs/archive/SERVER_FOUNDATIONS_LOG.md`.
+- Prefer shipping gameplay features and fixing reproduced bugs over speculative fault-injection hardening. Only add a new crash-recovery or fault-injection E2E spec when fixing a real reproduced bug or changing a Tier 1 transaction boundary.
+
 ## Testing and resource discipline
 
 - Run focused tests while iterating, then broaden checks in proportion to risk.

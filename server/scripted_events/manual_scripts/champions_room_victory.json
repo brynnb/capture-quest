@@ -28,8 +28,8 @@
       "type": "delay"
     },
     {
-      "x": 5,
-      "y": 11,
+      "x": 3,
+      "y": 7,
       "type": "showActor",
       "actor": "OAK",
       "sprite": "SPRITE_OAK"
@@ -55,7 +55,7 @@
     {
       "type": "facePlayer",
       "actor": "OAK",
-      "direction": "DOWN"
+      "direction": "RIGHT"
     },
     {
       "type": "dialogue",

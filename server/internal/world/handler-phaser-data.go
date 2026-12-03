@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"time"
 
 	"capturequest/internal/api/opcodes"
 	"capturequest/internal/db"
@@ -247,8 +248,15 @@ func HandlePhaserWildEncountersRequest(ses *session.Session, payload []byte, wh 
 		log.Printf("[Phaser] Invalid WildEncountersRequest: %v", err)
 		return false
 	}
+	if wh == nil || wh.database == nil {
+		ses.SendStreamJSON(map[string]interface{}{"success": false, "error": "wild encounters unavailable"}, opcodes.PhaserWildEncountersResponse)
+		return false
+	}
 
-	rows, err := db.GlobalWorldDB.DB.Query(`
+	ctx, cancel := context.WithTimeout(ses.CommandContext(), 5*time.Second)
+	defer cancel()
+
+	rows, err := wh.database.QueryContext(ctx, `
 		SELECT id, map_name, encounter_type, encounter_rate, slot_index, pokemon_name, level, version
 		FROM phaser_wild_encounters WHERE map_id = $1`, req.MapID)
 	if err != nil {
@@ -258,7 +266,7 @@ func HandlePhaserWildEncountersRequest(ses *session.Session, payload []byte, wh 
 	}
 	defer rows.Close()
 
-	var encounters []PhaserWildEncounter
+	encounters := []PhaserWildEncounter{}
 	for rows.Next() {
 		var e PhaserWildEncounter
 		if err := rows.Scan(&e.ID, &e.MapName, &e.EncounterType, &e.EncounterRate, &e.SlotIndex, &e.PokemonName, &e.Level, &e.Version); err != nil {
@@ -269,11 +277,11 @@ func HandlePhaserWildEncountersRequest(ses *session.Session, payload []byte, wh 
 	}
 
 	// Also fetch encounter slot probabilities
-	slotRows, err := db.GlobalWorldDB.DB.Query(`SELECT slot_index, probability, cumulative_probability FROM phaser_encounter_slots ORDER BY slot_index`)
+	slotRows, err := wh.database.QueryContext(ctx, `SELECT slot_index, probability, cumulative_probability FROM phaser_encounter_slots ORDER BY slot_index`)
 	if err != nil {
 		log.Printf("[Phaser] Error querying encounter slots: %v", err)
 	}
-	var slots []PhaserEncounterSlot
+	slots := []PhaserEncounterSlot{}
 	if slotRows != nil {
 		defer slotRows.Close()
 		for slotRows.Next() {
@@ -288,8 +296,8 @@ func HandlePhaserWildEncountersRequest(ses *session.Session, payload []byte, wh 
 	res := map[string]interface{}{
 		"success":    true,
 		"mapId":      req.MapID,
-		"encounters": StructToMap(encounters),
-		"slots":      StructToMap(slots),
+		"encounters": encounters,
+		"slots":      slots,
 	}
 	ses.SendStreamJSON(res, opcodes.PhaserWildEncountersResponse)
 	log.Printf("[Phaser] Sent %d wild encounters for map %d", len(encounters), req.MapID)
@@ -303,10 +311,17 @@ func HandlePhaserTrainerDataRequest(ses *session.Session, payload []byte, wh *Wo
 		log.Printf("[Phaser] Invalid TrainerDataRequest: %v", err)
 		return false
 	}
+	if wh == nil || wh.database == nil {
+		ses.SendStreamJSON(map[string]interface{}{"success": false, "error": "trainer data unavailable"}, opcodes.PhaserTrainerDataResponse)
+		return false
+	}
+
+	ctx, cancel := context.WithTimeout(ses.CommandContext(), 5*time.Second)
+	defer cancel()
 
 	// Get trainer class
 	var tc PhaserTrainerClass
-	err := db.GlobalWorldDB.DB.QueryRow(`
+	err := wh.database.QueryRowContext(ctx, `
 		SELECT id, constant_name, display_name, base_money, is_gym_leader, is_elite_four, is_rival
 		FROM phaser_trainer_classes WHERE constant_name = $1`, req.TrainerClass).Scan(
 		&tc.ID, &tc.ConstantName, &tc.DisplayName, &tc.BaseMoney, &tc.IsGymLeader, &tc.IsEliteFour, &tc.IsRival)
@@ -317,7 +332,7 @@ func HandlePhaserTrainerDataRequest(ses *session.Session, payload []byte, wh *Wo
 	}
 
 	// Get party Pokémon
-	partyRows, err := db.GlobalWorldDB.DB.Query(`
+	partyRows, err := wh.database.QueryContext(ctx, `
 		SELECT tpp.slot_index, tpp.pokemon_name, tpp.level
 		FROM phaser_trainer_party_pokemon tpp
 		JOIN phaser_trainer_parties tp ON tpp.trainer_party_id = tp.id
@@ -330,7 +345,7 @@ func HandlePhaserTrainerDataRequest(ses *session.Session, payload []byte, wh *Wo
 	}
 	defer partyRows.Close()
 
-	var party []PhaserTrainerPartyPokemon
+	party := []PhaserTrainerPartyPokemon{}
 	for partyRows.Next() {
 		var p PhaserTrainerPartyPokemon
 		if err := partyRows.Scan(&p.SlotIndex, &p.PokemonName, &p.Level); err != nil {
@@ -341,7 +356,7 @@ func HandlePhaserTrainerDataRequest(ses *session.Session, payload []byte, wh *Wo
 
 	// Get trainer header (optional — may not exist for all trainer/party combos)
 	var header *PhaserTrainerHeader
-	headerRow := db.GlobalWorldDB.DB.QueryRow(`
+	headerRow := wh.database.QueryRowContext(ctx, `
 		SELECT event_flag, sight_range, battle_text_label, end_battle_text_label, after_battle_text_label
 		FROM phaser_trainer_headers
 		WHERE header_label LIKE CONCAT('%', $1, '%')
@@ -357,7 +372,7 @@ func HandlePhaserTrainerDataRequest(ses *session.Session, payload []byte, wh *Wo
 		Header:  header,
 		Success: true,
 	}
-	ses.SendStreamJSON(StructToMap(resp), opcodes.PhaserTrainerDataResponse)
+	ses.SendStreamJSON(resp, opcodes.PhaserTrainerDataResponse)
 	log.Printf("[Phaser] Sent trainer data for %s party %d (%d Pokémon)", req.TrainerClass, req.TrainerPartyIndex, len(party))
 	return false
 }
@@ -508,9 +523,16 @@ func HandlePhaserHiddenObjectsRequest(ses *session.Session, payload []byte, wh *
 		log.Printf("[Phaser] Invalid HiddenObjectsRequest: %v", err)
 		return false
 	}
+	if wh == nil || wh.database == nil {
+		ses.SendStreamJSON(map[string]interface{}{"success": false, "error": "hidden objects unavailable"}, opcodes.PhaserHiddenObjectsResponse)
+		return false
+	}
+
+	ctx, cancel := context.WithTimeout(ses.CommandContext(), 5*time.Second)
+	defer cancel()
 
 	// Hidden items
-	itemRows, err := db.GlobalWorldDB.DB.Query(`
+	itemRows, err := wh.database.QueryContext(ctx, `
 		SELECT id, map_constant, x, y FROM phaser_hidden_items WHERE map_id = $1`, req.MapID)
 	if err != nil {
 		log.Printf("[Phaser] Error querying hidden items for map %d: %v", req.MapID, err)
@@ -519,7 +541,7 @@ func HandlePhaserHiddenObjectsRequest(ses *session.Session, payload []byte, wh *
 	}
 	defer itemRows.Close()
 
-	var hiddenItems []PhaserHiddenItem
+	hiddenItems := []PhaserHiddenItem{}
 	for itemRows.Next() {
 		var h PhaserHiddenItem
 		if err := itemRows.Scan(&h.ID, &h.MapConstant, &h.X, &h.Y); err != nil {
@@ -529,12 +551,12 @@ func HandlePhaserHiddenObjectsRequest(ses *session.Session, payload []byte, wh *
 	}
 
 	// Hidden coins
-	coinRows, err := db.GlobalWorldDB.DB.Query(`
+	coinRows, err := wh.database.QueryContext(ctx, `
 		SELECT id, map_constant, x, y FROM phaser_hidden_coins WHERE map_id = $1`, req.MapID)
 	if err != nil {
 		log.Printf("[Phaser] Error querying hidden coins for map %d: %v", req.MapID, err)
 	}
-	var hiddenCoins []PhaserHiddenItem
+	hiddenCoins := []PhaserHiddenItem{}
 	if coinRows != nil {
 		defer coinRows.Close()
 		for coinRows.Next() {
@@ -547,13 +569,13 @@ func HandlePhaserHiddenObjectsRequest(ses *session.Session, payload []byte, wh *
 	}
 
 	// Hidden objects
-	objRows, err := db.GlobalWorldDB.DB.Query(`
+	objRows, err := wh.database.QueryContext(ctx, `
 		SELECT id, map_constant, x, y, item_or_direction, routine, object_type
 		FROM phaser_hidden_objects WHERE map_id = $1`, req.MapID)
 	if err != nil {
 		log.Printf("[Phaser] Error querying hidden objects for map %d: %v", req.MapID, err)
 	}
-	var hiddenObjects []PhaserHiddenObject
+	hiddenObjects := []PhaserHiddenObject{}
 	if objRows != nil {
 		defer objRows.Close()
 		for objRows.Next() {
@@ -568,9 +590,9 @@ func HandlePhaserHiddenObjectsRequest(ses *session.Session, payload []byte, wh *
 	res := map[string]interface{}{
 		"success":       true,
 		"mapId":         req.MapID,
-		"hiddenItems":   StructToMap(hiddenItems),
-		"hiddenCoins":   StructToMap(hiddenCoins),
-		"hiddenObjects": StructToMap(hiddenObjects),
+		"hiddenItems":   hiddenItems,
+		"hiddenCoins":   hiddenCoins,
+		"hiddenObjects": hiddenObjects,
 	}
 	ses.SendStreamJSON(res, opcodes.PhaserHiddenObjectsResponse)
 	log.Printf("[Phaser] Sent hidden objects for map %d (%d items, %d coins, %d objects)",

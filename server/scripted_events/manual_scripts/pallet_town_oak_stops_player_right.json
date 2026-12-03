@@ -1,0 +1,154 @@
+{
+  "scriptLabel": "PalletTownOakStopsPlayerRight",
+  "mapName": "PALLET_TOWN",
+  "trigger": {
+    "type": "coord",
+    "label": "PalletTownOakStopsPlayerRight",
+    "source": "capturequest",
+    "coordinates": [
+      {
+        "mapName": "PalletTown",
+        "mapId": 9999,
+        "x": 11,
+        "y": 1
+      }
+    ]
+  },
+  "requiresFlagAbsent": "EVENT_OAK_APPEARED_IN_PALLET",
+  "setsFlags": [
+    "EVENT_OAK_APPEARED_IN_PALLET"
+  ],
+  "actions": [
+    {
+      "type": "lockInput"
+    },
+    {
+      "type": "playMusic",
+      "musicConstant": "MUSIC_MEET_PROF_OAK"
+    },
+    {
+      "type": "dialogue",
+      "lines": [
+        "Hey! Wait!",
+        "Don't go out!"
+      ],
+      "speaker": "OAK"
+    },
+    {
+      "actor": "__PLAYER__",
+      "type": "facePlayer",
+      "direction": "DOWN"
+    },
+    {
+      "actor": "OAK",
+      "x": 8,
+      "y": 5,
+      "type": "showActor",
+      "sprite": "SPRITE_OAK"
+    },
+    {
+      "actor": "OAK",
+      "type": "facePlayer",
+      "direction": "UP"
+    },
+    {
+      "actor": "OAK",
+      "type": "move",
+      "movements": [
+        "RIGHT",
+        "UP",
+        "RIGHT",
+        "UP",
+        "RIGHT",
+        "UP"
+      ]
+    },
+    {
+      "type": "dialogueText",
+      "speaker": "OAK",
+      "textConstant": "TEXT_PALLETTOWN_OAK"
+    },
+    {
+      "actor": "OAK",
+      "type": "move",
+      "movements": [
+        "LEFT"
+      ]
+    },
+    {
+      "type": "movePlayer",
+      "movements": [
+        "LEFT"
+      ]
+    },
+    {
+      "type": "parallel",
+      "actions": [
+        {
+          "actor": "OAK",
+          "type": "move",
+          "movements": [
+            "DOWN",
+            "DOWN",
+            "DOWN",
+            "DOWN",
+            "DOWN",
+            "LEFT",
+            "DOWN",
+            "DOWN",
+            "DOWN",
+            "DOWN",
+            "DOWN",
+            "RIGHT",
+            "RIGHT",
+            "RIGHT",
+            "UP"
+          ]
+        },
+        {
+          "type": "movePlayer",
+          "movements": [
+            "DOWN",
+            "DOWN",
+            "DOWN",
+            "DOWN",
+            "DOWN",
+            "DOWN",
+            "LEFT",
+            "DOWN",
+            "DOWN",
+            "DOWN",
+            "DOWN",
+            "DOWN",
+            "RIGHT",
+            "RIGHT",
+            "RIGHT"
+          ]
+        }
+      ]
+    },
+    {
+      "actor": "OAK",
+      "type": "hideActor"
+    },
+    {
+      "type": "movePlayer",
+      "movements": [
+        "UP"
+      ]
+    },
+    {
+      "ms": 500,
+      "type": "screenFade",
+      "fadeType": "out"
+    },
+    {
+      "type": "unlockInput"
+    }
+  ],
+  "warp": {
+    "mapId": 40,
+    "x": 5,
+    "y": 11
+  }
+}
