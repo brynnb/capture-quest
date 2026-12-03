@@ -18,11 +18,7 @@ const Wrapper = styled.div`
   grid-area: 1 / 1 / -1 / -1;
   margin: 0;
   z-index: 999999;
-  background-color: #101329;
-  background-image: url("/assets/animebgfull.jpg");
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
+  background-color: #000000;
   pointer-events: auto;
 `;
 

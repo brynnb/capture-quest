@@ -829,6 +829,9 @@ func importTilesPostgres(sqlite, pg *sql.DB, _ map[int64]tileImageRuntimeMetadat
 	defer stmt.Close()
 
 	count := 0
+	overworldExisting := make(map[backdropCoord]int64, 45000)
+	overworldHasBounds := false
+	var overworldMinX, overworldMaxX, overworldMinY, overworldMaxY int
 	for sourceRows.Next() {
 		var id, x, y, tileImageID, mapID, rawFootTileID, rawEncounterTileID int64
 		var localX, localY, collisionType sql.NullInt64
@@ -841,6 +844,25 @@ func importTilesPostgres(sqlite, pg *sql.DB, _ map[int64]tileImageRuntimeMetadat
 		var mapIDParam any = mapID
 		if overworldMaps[mapID] {
 			mapIDParam = nil
+			ix, iy := int(x), int(y)
+			overworldExisting[backdropCoord{ix, iy}] = tileImageID
+			if !overworldHasBounds {
+				overworldMinX, overworldMaxX, overworldMinY, overworldMaxY = ix, ix, iy, iy
+				overworldHasBounds = true
+			} else {
+				if ix < overworldMinX {
+					overworldMinX = ix
+				}
+				if ix > overworldMaxX {
+					overworldMaxX = ix
+				}
+				if iy < overworldMinY {
+					overworldMinY = iy
+				}
+				if iy > overworldMaxY {
+					overworldMaxY = iy
+				}
+			}
 		}
 		talkOverTile := isTalkOverTile(
 			mapTilesetIDs[mapID],
@@ -868,6 +890,13 @@ func importTilesPostgres(sqlite, pg *sql.DB, _ map[int64]tileImageRuntimeMetadat
 	}
 	if err := sourceRows.Err(); err != nil {
 		return fmt.Errorf("read tile rows: %w", err)
+	}
+	if overworldHasBounds {
+		backdropCount, err := stageOverworldBackdropTiles(stmt, overworldExisting, overworldMinX, overworldMaxX, overworldMinY, overworldMaxY)
+		if err != nil {
+			return err
+		}
+		count += backdropCount
 	}
 	if _, err := tx.Exec(`
 		CREATE UNIQUE INDEX phaser_tiles_import_stage_coord_idx
