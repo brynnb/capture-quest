@@ -3,7 +3,7 @@ Description: Run the Hall of Fame Oak congratulations script after Champion vict
 Character: ScriptSimHallOfFame
 
 Initial state
-  location: HALL_OF_FAME[118] (5,7)
+  location: HALL_OF_FAME[118] (4,7)
   flags: EVENT_BEAT_CHAMPION_RIVAL, EVENT_CHAMPIONS_ROOM_COMPLETE, EVENT_GOT_POKEDEX, EVENT_PLAYER_CHOSE_CHARMANDER
   party:
     slot 0: #6 CHARIZARD L65 moves RAGE, SLASH, FLAMETHROWER, FIRE_SPIN
@@ -21,21 +21,36 @@ Resolved script
 
 Actions
   - lockInput
-  - showActor
+  - movePlayer *: from=(4,7) to=(4,2) steps=[UP UP UP UP UP]
+  - facePlayer
   - facePlayer
   - delay: 500ms
   - dialogue: OAK [Er-hem! Congratulations {PLAYER}! This floor is the POKéMON HALL OF FAME!]
   - dialogue: OAK [POKéMON LEAGUE champions are honored for their exploits here! Their POKéMON are also recorded in the HALL OF FAME!]
   - dialogue: OAK [{PLAYER}! You have endeavored hard to become the new LEAGUE champion! Congratulations, {PLAYER}, you and your POKéMON are HALL OF FAMERs!]
   - screenFade
-  - hideActor
   - setFlag *: EVENT_HALL_OF_FAME_DONE
+  - resetFlag *: EVENT_BEAT_LORELEIS_ROOM_TRAINER_0
+  - resetFlag *: EVENT_AUTOWALKED_INTO_LORELEIS_ROOM
+  - resetFlag *: EVENT_LORELEI_POST_BATTLE_DONE
+  - resetFlag *: EVENT_BEAT_BRUNOS_ROOM_TRAINER_0
+  - resetFlag *: EVENT_AUTOWALKED_INTO_BRUNOS_ROOM
+  - resetFlag *: EVENT_BRUNO_POST_BATTLE_DONE
+  - resetFlag *: EVENT_BEAT_AGATHAS_ROOM_TRAINER_0
+  - resetFlag *: EVENT_AUTOWALKED_INTO_AGATHAS_ROOM
+  - resetFlag *: EVENT_AGATHA_POST_BATTLE_DONE
+  - resetFlag *: EVENT_BEAT_LANCES_ROOM_TRAINER_0
+  - resetFlag *: EVENT_BEAT_LANCE
+  - resetFlag *: EVENT_LANCES_ROOM_LOCK_DOOR
+  - resetFlag *: EVENT_BEAT_CHAMPION_RIVAL
+  - resetFlag *: EVENT_CHAMPIONS_ROOM_COMPLETE
   - unlockInput
   - setsFlags *: EVENT_HALL_OF_FAME_DONE
+  - warp *: map=38 x=3 y=6
 
 Final state
-  location: HALL_OF_FAME[118] (5,7)
-  flags: EVENT_BEAT_CHAMPION_RIVAL, EVENT_CHAMPIONS_ROOM_COMPLETE, EVENT_GOT_POKEDEX, EVENT_HALL_OF_FAME_DONE, EVENT_PLAYER_CHOSE_CHARMANDER
+  location: REDS_HOUSE_2F[38] (3,6)
+  flags: EVENT_GOT_POKEDEX, EVENT_HALL_OF_FAME_DONE, EVENT_PLAYER_CHOSE_CHARMANDER
   party:
     slot 0: #6 CHARIZARD L65 moves RAGE, SLASH, FLAMETHROWER, FIRE_SPIN
   inventory:

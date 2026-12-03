@@ -22,13 +22,13 @@ Resolved script
 Actions
   - lockInput
   - dialogue: LANCE [Ah! I heard about
-you (PLAYER)! I lead the ELITE
+you {PLAYER}! I lead the ELITE
 FOUR! You can call me LANCE the dragon trainer! You know that
 dragons are mythical POKÉMON! They're hard to
 catch and raise, but their powers are superior! They're virtually
 indestructible! Well, are you
 ready to lose? Your LEAGUE
-challenge ends with me, (PLAYER)!]
+challenge ends with me, {PLAYER}!]
   - startTrainerBattle *: LANCE party=1 enemy=[#130 GYARADOS L58 #148 DRAGONAIR L56 #148 DRAGONAIR L56 #142 AERODACTYL L60 #149 DRAGONITE L62] winFlag=EVENT_BEAT_LANCES_ROOM_TRAINER_0
   - unlockInput
 

@@ -8,9 +8,13 @@ export const phaserConfig: Phaser.Types.Core.GameConfig = {
   width: 1440,
   height: 1080,
   backgroundColor: "#000000",
-  // Keep sprites and magnified pixels crisp. Composite world textures opt into
-  // mipmapped minification separately so zoomed-out terrain does not shimmer.
-  pixelArt: true,
+  // Keep sprites and magnified tiles razor-sharp (NEAREST via antialias: false)
+  // without enabling roundPixels, which forces the zoomed tile RenderTexture to
+  // lurch in whole world-pixel jumps (2-5 screen pixels at once) while walking.
+  pixelArt: false,
+  antialias: false,
+  antialiasGL: false,
+  roundPixels: false,
   scale: {
     mode: Phaser.Scale.RESIZE,
     autoCenter: Phaser.Scale.CENTER_BOTH,

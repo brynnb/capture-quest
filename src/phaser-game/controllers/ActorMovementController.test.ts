@@ -238,9 +238,9 @@ describe("ActorMovementController", () => {
     controller.registerActor(actor(), sprite);
 
     controller.handlePositionUpdate(1, 1, 0, "RIGHT");
-    advance(150);
-    expect(sprite.setFrame).toHaveBeenLastCalledWith(5);
     advance(50);
+    expect(sprite.setFrame).toHaveBeenLastCalledWith(5);
+    advance(150);
     expect(sprite.setFrame).toHaveBeenLastCalledWith(2);
     expect(sprite.setFlipX).toHaveBeenLastCalledWith(true);
   });

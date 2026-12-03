@@ -1,0 +1,68 @@
+{
+  "scriptLabel": "Route8GateGuardGiveSodaPop",
+  "mapName": "ROUTE_8_GATE",
+  "trigger": {
+    "type": "coord",
+    "label": "Route8GateGuardCoords",
+    "source": "capturequest",
+    "coordinates": [
+      {
+        "mapName": "ROUTE_8_GATE",
+        "mapId": 79,
+        "x": 2,
+        "y": 3
+      },
+      {
+        "mapName": "ROUTE_8_GATE",
+        "mapId": 79,
+        "x": 2,
+        "y": 4
+      }
+    ]
+  },
+  "requiresFlagAbsent": "EVENT_SAFFRON_GUARDS_OPENED",
+  "requiresItemId": 61,
+  "setsFlags": [
+    "EVENT_SAFFRON_GUARDS_OPENED"
+  ],
+  "actions": [
+    {
+      "type": "lockInput"
+    },
+    {
+      "type": "dialogue",
+      "speaker": "GUARD",
+      "lines": [
+        "I'm on guard duty.",
+        "Gee, I'm thirsty, though!",
+        "Oh, wait there, the road's closed... Huh? I can have this SODA POP?",
+        "Gee, thanks!"
+      ]
+    },
+    {
+      "type": "takeItem",
+      "itemId": 61,
+      "quantity": 1
+    },
+    {
+      "type": "playSFX",
+      "sfxConstant": "SFX_GET_KEY_ITEM"
+    },
+    {
+      "type": "dialogue",
+      "speaker": "GUARD",
+      "lines": [
+        "Glug, glug... Gulp...",
+        "If you want to go to SAFFRON CITY...",
+        "You can go on through. I'll share this with the other guards!"
+      ]
+    },
+    {
+      "type": "setFlag",
+      "flag": "EVENT_SAFFRON_GUARDS_OPENED"
+    },
+    {
+      "type": "unlockInput"
+    }
+  ]
+}

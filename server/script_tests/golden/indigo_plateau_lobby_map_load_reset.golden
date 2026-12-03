@@ -30,6 +30,9 @@ Actions
   - resetFlag *: EVENT_BEAT_LANCES_ROOM_TRAINER_0
   - resetFlag *: EVENT_BEAT_LANCE
   - resetFlag *: EVENT_LANCES_ROOM_LOCK_DOOR
+  - resetFlag *: EVENT_LORELEI_POST_BATTLE_DONE
+  - resetFlag *: EVENT_BRUNO_POST_BATTLE_DONE
+  - resetFlag *: EVENT_AGATHA_POST_BATTLE_DONE
 
 Final state
   location: INDIGO_PLATEAU_LOBBY[174] (5,6)

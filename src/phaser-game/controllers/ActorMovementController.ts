@@ -428,8 +428,8 @@ export class ActorMovementController {
     state.stepCount++;
     const alternateFlip = state.stepCount % 2 === 1;
 
-    // Start with standing frame facing the move direction
-    this.updateSpriteFrame(state.sprite, "STAY", moveDirection);
+    // Match Game Boy walk phase: step out with walking frame on first half of tile
+    this.updateSpriteFrame(state.sprite, "WALK", moveDirection, alternateFlip);
     if (isLedgeJump) this.createJumpShadow(state, currentX, currentY);
 
     state.currentMotion = {
@@ -533,7 +533,7 @@ export class ActorMovementController {
     );
     this.updateSpriteFrame(
       state.sprite,
-      progress >= 0.5 ? "WALK" : "STAY",
+      progress < 0.5 ? "WALK" : "STAY",
       motion.direction,
       motion.alternateFlip,
     );

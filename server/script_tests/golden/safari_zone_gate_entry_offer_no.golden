@@ -29,9 +29,10 @@ you can catch all the POKÉMON you want in the park!]
   - choice:  "Would you like to\njoin the hunt?" choice=false
   - dialogue: SAFARI ZONE WORKER [OK! Please come
 again!]
+  - movePlayer *: from=(4,2) to=(4,3) steps=[DOWN]
 
 Final state
-  location: SAFARI_ZONE_GATE[156] (4,2)
+  location: SAFARI_ZONE_GATE[156] (4,3)
   flags: none
   money: 500
   party:

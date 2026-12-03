@@ -26,10 +26,11 @@ Actions
 SAFARI BALLs you have left. Did you get a
 good haul? Come again!]
   - endSafariSession *: active=true balls=17 steps=321 ended=true
+  - movePlayer *: from=(4,2) to=(4,4) steps=[DOWN DOWN]
   - unlockInput
 
 Final state
-  location: SAFARI_ZONE_GATE[156] (4,2)
+  location: SAFARI_ZONE_GATE[156] (4,4)
   flags: none
   party:
     none

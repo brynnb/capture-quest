@@ -1,0 +1,48 @@
+{
+  "scriptLabel": "BillsHouseUseCellSeparator",
+  "mapName": "BILLS_HOUSE",
+  "trigger": {
+    "type": "coord",
+    "label": "BillsHouseCellSeparatorPCCoords",
+    "source": "capturequest",
+    "coordinates": [
+      {
+        "mapName": "BILLS_HOUSE",
+        "mapId": 88,
+        "x": 1,
+        "y": 5
+      }
+    ]
+  },
+  "requiresFlag": "EVENT_BILL_SAID_USE_CELL_SEPARATOR",
+  "requiresFlagAbsent": "EVENT_USED_CELL_SEPARATOR",
+  "setsFlags": [
+    "EVENT_USED_CELL_SEPARATOR"
+  ],
+  "actions": [
+    {
+      "type": "lockInput"
+    },
+    {
+      "type": "dialogue",
+      "lines": [
+        "{PLAYER} initiated TELEPORTER's Cell Separator!"
+      ]
+    },
+    {
+      "type": "playSFX",
+      "sfxConstant": "SFX_HEALING_MACHINE"
+    },
+    {
+      "type": "delay",
+      "ms": 800
+    },
+    {
+      "type": "setFlag",
+      "flag": "EVENT_USED_CELL_SEPARATOR"
+    },
+    {
+      "type": "unlockInput"
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "scriptLabel": "Route6GateGuardBlocked",
+  "mapName": "ROUTE_6_GATE",
+  "trigger": {
+    "type": "coord",
+    "label": "Route6GateGuardCoords",
+    "source": "capturequest",
+    "coordinates": [
+      {
+        "mapName": "ROUTE_6_GATE",
+        "mapId": 73,
+        "x": 3,
+        "y": 2
+      },
+      {
+        "mapName": "ROUTE_6_GATE",
+        "mapId": 73,
+        "x": 4,
+        "y": 2
+      }
+    ]
+  },
+  "requiresFlagAbsent": "EVENT_SAFFRON_GUARDS_OPENED",
+  "actions": [
+    {
+      "type": "lockInput"
+    },
+    {
+      "type": "dialogue",
+      "speaker": "GUARD",
+      "lines": [
+        "I'm on guard duty.",
+        "Gee, I'm thirsty, though!",
+        "Oh, wait there, the road's closed."
+      ]
+    },
+    {
+      "type": "movePlayer",
+      "movements": [
+        "DOWN"
+      ]
+    },
+    {
+      "type": "unlockInput"
+    }
+  ]
+}

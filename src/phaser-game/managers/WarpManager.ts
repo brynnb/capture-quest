@@ -211,6 +211,25 @@ export class WarpManager {
     );
   }
 
+  private doorActivationTiles(warp: PhaserWarp): Array<{ x: number; y: number }> {
+    // Prefer standing on the door tile itself or directly in front (south) of
+    // a building doorway so clicking a door from the side walks around to the
+    // front instead of entering through a side wall.
+    const frontTiles = [
+      { x: warp.x, y: warp.y },
+      { x: warp.x, y: warp.y + 1 },
+    ].filter((tile) => this.playerMovementController.isWalkable(tile.x, tile.y));
+    if (frontTiles.length > 0) {
+      return frontTiles;
+    }
+
+    return [
+      { x: warp.x, y: warp.y - 1 },
+      { x: warp.x - 1, y: warp.y },
+      { x: warp.x + 1, y: warp.y },
+    ].filter((tile) => this.playerMovementController.isWalkable(tile.x, tile.y));
+  }
+
   private canActivateWarpFromPosition(
     warp: PhaserWarp,
     x: number,
@@ -223,7 +242,9 @@ export class WarpManager {
         (entry) => entry.x === x && entry.y === y,
       );
     }
-    return distance <= 1;
+    return this.doorActivationTiles(warp).some(
+      (entry) => entry.x === x && entry.y === y,
+    );
   }
 
   private findWarpActivationTarget(
@@ -246,16 +267,7 @@ export class WarpManager {
       return candidates[0];
     }
 
-    const candidates = [
-      { x: warp.x, y: warp.y },
-      { x: warp.x, y: warp.y + 1 },
-      { x: warp.x, y: warp.y - 1 },
-      { x: warp.x - 1, y: warp.y },
-      { x: warp.x + 1, y: warp.y },
-    ].filter((candidate) =>
-      this.playerMovementController.isWalkable(candidate.x, candidate.y),
-    );
-
+    const candidates = this.doorActivationTiles(warp);
     if (candidates.length === 0) return null;
     candidates.sort((a, b) => {
       const aDistance =

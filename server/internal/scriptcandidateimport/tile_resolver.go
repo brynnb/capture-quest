@@ -253,11 +253,12 @@ func (resolver *tileOverrideResolver) MapCandidate(candidate tileOverrideCandida
 			}
 			dx := position % 2
 			dy := position / 2
+			blockX, blockY := normalizeEliteFourTileOverrideBlock(candidate.ScriptLabel, replacement.BlockX, replacement.BlockY)
 			rules = append(rules, scriptedevents.EventTileOverrideRule{
 				MapID:              meta.ID,
 				MapName:            meta.Name,
-				X:                  replacement.BlockX*2 + dx,
-				Y:                  replacement.BlockY*2 + dy,
+				X:                  blockX*2 + dx,
+				Y:                  blockY*2 + dy,
 				TileImageID:        tileImageID,
 				CollisionType:      resolver.collisionType(blockData, position, meta.TilesetID),
 				RequiresFlag:       requiresFlag,
@@ -267,6 +268,18 @@ func (resolver *tileOverrideResolver) MapCandidate(candidate tileOverrideCandida
 		}
 	}
 	return rules, nil
+}
+
+// normalizeEliteFourTileOverrideBlock fixes the swapped pokered `lb bc, Y, X`
+// extraction in the four Elite Four room door overrides so exit/entrance blocks
+// land on the actual doorways instead of the side wall / hallway.
+func normalizeEliteFourTileOverrideBlock(scriptLabel string, blockX, blockY int) (int, int) {
+	switch scriptLabel {
+	case "LoreleiShowOrHideExitBlock", "BrunoShowOrHideExitBlock", "AgathaShowOrHideExitBlock", "LancesRoomEntranceBlocks":
+		return blockY, blockX
+	default:
+		return blockX, blockY
+	}
 }
 
 func loadSourceMaps(ctx context.Context, db *sql.DB) (map[string]sourceMapMeta, error) {

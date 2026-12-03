@@ -20,10 +20,10 @@
     "scriptLabel": "SafariZoneGateEntryOffer",
     "finalMapName": "SAFARI_ZONE_GATE",
     "finalX": 4,
-    "finalY": 2,
+    "finalY": 3,
     "flagsAbsent": ["EVENT_IN_SAFARI_ZONE"],
     "money": 500,
-    "actionTypesContains": ["dialogue", "choice"],
+    "actionTypesContains": ["dialogue", "choice", "movePlayer"],
     "activeBattleAbsent": true
   }
 }

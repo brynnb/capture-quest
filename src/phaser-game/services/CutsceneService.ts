@@ -589,7 +589,18 @@ function showChoiceAction(
       }
       if (!yes && action.noLines && action.noLines.length > 0) {
         showDialogue(action.speaker ?? null, action.noLines, runId).then(
-          (completed) => finish(completed && Boolean(action.continueOnNo)),
+          async (completed) => {
+            if (completed && isActiveRun(runId) && action.noMovements && action.noMovements.length > 0 && onMove) {
+              await onMove("__PLAYER__", action.noMovements);
+            }
+            finish(completed && Boolean(action.continueOnNo));
+          },
+        );
+        return;
+      }
+      if (!yes && action.noMovements && action.noMovements.length > 0 && onMove) {
+        onMove("__PLAYER__", action.noMovements).then(() =>
+          finish(isActiveRun(runId) && Boolean(action.continueOnNo)),
         );
         return;
       }

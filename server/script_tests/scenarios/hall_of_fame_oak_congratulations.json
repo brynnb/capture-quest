@@ -4,7 +4,7 @@
   "fixture": {
     "characterName": "ScriptSimHallOfFame",
     "mapName": "HALL_OF_FAME",
-    "x": 5,
+    "x": 4,
     "y": 7,
     "direction": "UP",
     "flags": [
@@ -27,14 +27,16 @@
   "expect": {
     "scriptLabel": "HallOfFameOakCongratulations",
     "flagsPresent": [
-      "EVENT_BEAT_CHAMPION_RIVAL",
-      "EVENT_CHAMPIONS_ROOM_COMPLETE",
       "EVENT_HALL_OF_FAME_DONE"
     ],
+    "flagsAbsent": [
+      "EVENT_BEAT_CHAMPION_RIVAL",
+      "EVENT_CHAMPIONS_ROOM_COMPLETE"
+    ],
     "partySpecies": [6],
-    "finalMapName": "HALL_OF_FAME",
-    "finalX": 5,
-    "finalY": 7,
-    "actionTypesContains": ["showActor", "dialogue", "screenFade", "setFlag", "setsFlags"]
+    "finalMapName": "REDS_HOUSE_2F",
+    "finalX": 3,
+    "finalY": 6,
+    "actionTypesContains": ["movePlayer", "facePlayer", "dialogue", "screenFade", "setFlag", "resetFlag", "setsFlags", "warp"]
   }
 }

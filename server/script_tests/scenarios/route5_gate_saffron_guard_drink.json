@@ -7,7 +7,7 @@
     "x": 1,
     "y": 4,
     "direction": "UP",
-    "flags": ["EVENT_GOT_FRESH_WATER"],
+    "flags": [],
     "party": [{ "speciesId": 6, "level": 38 }],
     "inventory": [{ "itemId": 60, "quantity": 1 }],
     "hiddenObjects": []
@@ -19,7 +19,7 @@
   },
   "expect": {
     "scriptLabel": "SaffronCityGuardDrink",
-    "flagsPresent": ["EVENT_GOT_FRESH_WATER", "EVENT_SAFFRON_GUARDS_OPENED"],
+    "flagsPresent": ["EVENT_SAFFRON_GUARDS_OPENED"],
     "inventoryAbsent": [{ "itemId": 60 }],
     "actionTypesContains": ["dialogue", "setFlag", "takeItem"],
     "activeBattleAbsent": true

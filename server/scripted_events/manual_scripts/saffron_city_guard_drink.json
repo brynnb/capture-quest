@@ -6,7 +6,7 @@
     "label": "TEXT_ROUTE5GATE_GUARD",
     "source": "extractor"
   },
-  "requiresFlag": "EVENT_GOT_FRESH_WATER",
+  "requiresItemId": 60,
   "requiresFlagAbsent": "EVENT_SAFFRON_GUARDS_OPENED",
   "setsFlags": [
     "EVENT_SAFFRON_GUARDS_OPENED"

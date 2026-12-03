@@ -27,10 +27,11 @@ child's ticket.]
   - choice: TEXT_MUSEUM1F_SCIENTIST1 "Would you like to\ncome in?" choice=true
   - dialogue:  [You don't have
 enough money.]
+  - movePlayer *: from=(9,4) to=(9,5) steps=[DOWN]
   - unlockInput
 
 Final state
-  location: MUSEUM_1F[52] (9,4)
+  location: MUSEUM_1F[52] (9,5)
   flags: none
   money: 49
   party:

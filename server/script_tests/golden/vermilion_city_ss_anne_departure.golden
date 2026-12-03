@@ -23,6 +23,7 @@ Actions
   - lockInput
   - dialogue:  [The ship set sail.]
   - screenFade
+  - screenFade
   - setFlag *: EVENT_SS_ANNE_LEFT
   - unlockInput
   - setsFlags *: EVENT_SS_ANNE_LEFT

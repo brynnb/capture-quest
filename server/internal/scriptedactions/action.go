@@ -39,6 +39,7 @@ type Action struct {
 	Prompt            string         `json:"prompt,omitempty"`
 	YesLines          []string       `json:"yesLines,omitempty"`
 	NoLines           []string       `json:"noLines,omitempty"`
+	NoMovements       []string       `json:"noMovements,omitempty"`
 	ContinueOnNo      bool           `json:"continueOnNo,omitempty"`
 	StopOnYes         bool           `json:"stopOnYes,omitempty"`
 	ActorID           int            `json:"actorId,omitempty"`

@@ -313,6 +313,13 @@ func applyCutsceneActionList(ctx CutsceneActionContext, mapName string, rawActio
 					if len(action.NoLines) > 0 {
 						effects = append(effects, cutsceneChoiceDialogueEffect(action, action.NoLines, ctx.state.LastGivenItemName))
 					}
+					if len(action.NoMovements) > 0 {
+						detail, err := applyMovePlayerAction(ctx, CutsceneAction{Type: "movePlayer", Movements: action.NoMovements}, charID)
+						if err != nil {
+							return effects, false, err
+						}
+						effects = append(effects, CutsceneActionEffect{Type: "movePlayer", Detail: detail, Changed: true})
+					}
 					if !action.ContinueOnNo {
 						return effects, false, nil
 					}
@@ -684,6 +691,12 @@ func applyStartSafariSessionAction(ctx CutsceneActionContext, action CutsceneAct
 	}
 	if !result.Success {
 		ctx.mutation.publishActions = append(ctx.mutation.publishActions, func(p CutsceneActionContext) error { sendSafariEntryFailure(p.Session, result); return nil })
+		// Match pokered SafariZoneGate .CantPayWalkDown: push back 1 tile south when declined/insufficient funds at counter row y=2.
+		if _, y, mapID, posErr := ctx.mutation.currentPosition(ctx); posErr == nil && mapID == SafariZoneGateMapID && y == 2 {
+			if _, moveErr := applyMovePlayerAction(ctx, CutsceneAction{Type: "movePlayer", Movements: []string{"DOWN"}}, charID); moveErr == nil {
+				return fmt.Sprintf("success=false money=%d message=%q", result.Money, result.Message), true, nil
+			}
+		}
 		return fmt.Sprintf("success=false money=%d message=%q", result.Money, result.Message), false, nil
 	}
 	if err := ctx.mutation.setFlag(EventInSafariZone, true); err != nil {

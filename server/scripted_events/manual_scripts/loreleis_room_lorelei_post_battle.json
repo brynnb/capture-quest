@@ -4,7 +4,7 @@
   "trigger": {
     "type": "map_script"
   },
-  "requiresFlag": "EVENT_BEAT_LORELEI",
+  "requiresFlag": "EVENT_BEAT_LORELEIS_ROOM_TRAINER_0",
   "requiresFlagAbsent": "EVENT_LORELEI_POST_BATTLE_DONE",
   "setsFlags": [
     "EVENT_LORELEI_POST_BATTLE_DONE"

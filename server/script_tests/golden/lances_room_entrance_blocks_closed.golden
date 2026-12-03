@@ -35,11 +35,11 @@ Final state
     none
 
 Event tile states
-  LanceEntranceLeftClosed_0_0 (12,4): tile=255 collision=0
-  LanceEntranceLeftClosed_0_1 (12,5): tile=257 collision=0
-  LanceEntranceRightClosed_0_0 (12,6): tile=261 collision=0
-  LanceEntranceRightClosed_0_1 (12,7): tile=253 collision=1
-  LanceEntranceLeftClosed_1_0 (13,4): tile=261 collision=0
-  LanceEntranceLeftClosed_1_1 (13,5): tile=253 collision=1
-  LanceEntranceRightClosed_1_0 (13,6): tile=255 collision=0
-  LanceEntranceRightClosed_1_1 (13,7): tile=257 collision=0
+  LanceEntranceLeftClosed_0_0 (4,12): tile=118 collision=0
+  LanceEntranceLeftClosed_0_1 (4,13): tile=120 collision=0
+  LanceEntranceLeftClosed_1_0 (5,12): tile=50 collision=0
+  LanceEntranceLeftClosed_1_1 (5,13): tile=68 collision=1
+  LanceEntranceRightClosed_0_0 (6,12): tile=50 collision=0
+  LanceEntranceRightClosed_0_1 (6,13): tile=68 collision=1
+  LanceEntranceRightClosed_1_0 (7,12): tile=118 collision=0
+  LanceEntranceRightClosed_1_1 (7,13): tile=120 collision=0

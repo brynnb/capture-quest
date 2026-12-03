@@ -44,6 +44,7 @@ export interface Action {
   prompt?: string;
   yesLines?: string[];
   noLines?: string[];
+  noMovements?: string[];
   continueOnNo?: boolean;
   stopOnYes?: boolean;
   actorId?: number /* int */;

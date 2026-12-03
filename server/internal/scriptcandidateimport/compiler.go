@@ -44,6 +44,7 @@ func mapCandidateWithResolver(candidate scriptCandidate, coordResolver *coordina
 
 	mapName := mapNameToUpperSnake(candidate.MapName)
 	coordinates := normalizeCandidateCoordinates(candidate.Trigger.Coordinates, mapName, coordResolver)
+	coordinates = repairCandidateCoordinates(candidate.ScriptLabel, coordinates)
 	requiresFlags, err := mapPositiveConditions(candidate.Conditions)
 	if err != nil {
 		return scriptedevents.EventFile{}, err
@@ -181,6 +182,36 @@ func repairCandidateActions(scriptLabel string, actions []candidateAction) []can
 			}
 		}
 		return out
+	case "SSAnne2FRivalEncounter":
+		// Rival starts at (36, 4); stop at (36, 7), 1 tile above player at (36, 8) instead of overlapping.
+		out := make([]candidateAction, len(actions))
+		copy(out, actions)
+		for i := range out {
+			if out[i].Type == "move" && out[i].Actor == "RIVAL" && len(out[i].Movements) == 4 {
+				out[i].Movements = []string{"DOWN", "DOWN", "DOWN"}
+			}
+		}
+		return out
+	case "SilphCo7FRivalEncounter":
+		// Trigger is (3, 2); Rival starts at (3, 7) and stops 1 tile below at (3, 3) (4 steps UP).
+		out := make([]candidateAction, len(actions))
+		copy(out, actions)
+		for i := range out {
+			if out[i].Type == "move" && out[i].Actor == "RIVAL" && len(out[i].Movements) == 3 {
+				out[i].Movements = []string{"UP", "UP", "UP", "UP"}
+			}
+		}
+		return out
+	case "SilphCo7FRivalEncounterLower":
+		// Trigger is (3, 3); Rival starts at (3, 7) and stops 1 tile below at (3, 4) (3 steps UP) instead of overlapping.
+		out := make([]candidateAction, len(actions))
+		copy(out, actions)
+		for i := range out {
+			if out[i].Type == "move" && out[i].Actor == "RIVAL" && len(out[i].Movements) == 4 {
+				out[i].Movements = []string{"UP", "UP", "UP"}
+			}
+		}
+		return out
 	case "ViridianCityGymLockedBlocked":
 		out := make([]candidateAction, len(actions))
 		copy(out, actions)
@@ -190,8 +221,98 @@ func repairCandidateActions(scriptLabel string, actions []candidateAction) []can
 			}
 		}
 		return out
+	case "Museum1FEntryTicketPurchase":
+		// Match pokered Museum1F: declining the ¥50 ticket pushes player 1 tile south.
+		out := make([]candidateAction, len(actions))
+		copy(out, actions)
+		for i := range out {
+			if out[i].Type == "choice" && len(out[i].NoMovements) == 0 {
+				out[i].NoMovements = []string{"DOWN"}
+			}
+		}
+		return out
+	case "Museum1FEntryTicketInsufficientMoney":
+		// Match pokered Museum1F: declining or lacking ¥50 pushes player 1 tile south.
+		out := make([]candidateAction, 0, len(actions)+1)
+		for _, a := range actions {
+			if a.Type == "choice" && len(a.NoMovements) == 0 {
+				a.NoMovements = []string{"DOWN"}
+			}
+			if a.Type == "unlockInput" {
+				out = append(out, candidateAction{Type: "movePlayer", Movements: []string{"DOWN"}})
+			}
+			out = append(out, a)
+		}
+		return out
+	case "SafariZoneGateEntryOffer":
+		// Match pokered SafariZoneGate .CantPayWalkDown: declining pushes player 1 tile south.
+		out := make([]candidateAction, len(actions))
+		copy(out, actions)
+		for i := range out {
+			if out[i].Type == "choice" && len(out[i].NoMovements) == 0 {
+				out[i].NoMovements = []string{"DOWN"}
+			}
+		}
+		return out
+	case "SafariZoneGateExit":
+		// Match pokered SafariZoneGateLeavingEarly: declining pushes player 1 tile north; confirming walks player south past counter.
+		out := make([]candidateAction, 0, len(actions)+1)
+		for _, a := range actions {
+			if a.Type == "choice" && len(a.NoMovements) == 0 {
+				a.NoMovements = []string{"UP"}
+			}
+			out = append(out, a)
+			if a.Type == "endSafariSession" {
+				out = append(out, candidateAction{Type: "movePlayer", Movements: []string{"DOWN", "DOWN"}})
+			}
+		}
+		return out
+	case "IndigoPlateauLobbyMapLoadReset":
+		// Also reset Elite Four post-battle dialogue flags so rematches/blackouts start clean.
+		out := make([]candidateAction, len(actions), len(actions)+3)
+		copy(out, actions)
+		for _, flag := range []string{
+			"EVENT_LORELEI_POST_BATTLE_DONE",
+			"EVENT_BRUNO_POST_BATTLE_DONE",
+			"EVENT_AGATHA_POST_BATTLE_DONE",
+		} {
+			out = append(out, candidateAction{Type: "resetFlag", Flag: flag})
+		}
+		return out
+	case "LancesRoomLanceCoordBattle", "LancesRoomLanceAfterBattleTextEventBeatLanceSet":
+		out := make([]candidateAction, len(actions))
+		copy(out, actions)
+		for i := range out {
+			if out[i].Type == "dialogue" && len(out[i].Lines) > 0 {
+				lines := make([]string, len(out[i].Lines))
+				for j, line := range out[i].Lines {
+					lines[j] = strings.ReplaceAll(line, "(PLAYER)", "{PLAYER}")
+				}
+				out[i].Lines = lines
+			}
+		}
+		return out
 	default:
 		return actions
+	}
+}
+
+func repairCandidateCoordinates(scriptLabel string, coords []scriptedevents.EventCoordinate) []scriptedevents.EventCoordinate {
+	switch scriptLabel {
+	case "LoreleisRoomEntranceAutoWalk", "BrunosRoomEntranceAutoWalk", "AgathasRoomEntranceAutoWalk":
+		// Match pokered `cp $3` in *EntranceCoords: only row y=11 (doorway entry) triggers the 6-step auto-walk.
+		out := make([]scriptedevents.EventCoordinate, 0, len(coords))
+		for _, c := range coords {
+			if c.Y == 11 {
+				out = append(out, c)
+			}
+		}
+		if len(out) > 0 {
+			return out
+		}
+		return coords
+	default:
+		return coords
 	}
 }
 
@@ -289,6 +410,9 @@ func mapActions(actions []candidateAction) ([]json.RawMessage, error) {
 			}
 			if len(action.NoLines) > 0 {
 				choice["noLines"] = action.NoLines
+			}
+			if len(action.NoMovements) > 0 {
+				choice["noMovements"] = action.NoMovements
 			}
 			if len(action.YesLines) > 0 && action.StopOnYes {
 				choice["yesLines"] = action.YesLines

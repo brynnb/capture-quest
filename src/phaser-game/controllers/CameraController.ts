@@ -45,9 +45,19 @@ export class CameraController {
     deltaY: number,
   ) => {
     if (deltaY > 0) {
-      this.setZoom(Math.max(MIN_ZOOM, this.zoomLevel - ZOOM_STEP));
+      // Zoom out: step by whole integers above 1x to prevent nearest-neighbor
+      // pixel shimmering while walking, and smooth fine steps below 1x.
+      const next =
+        this.zoomLevel > 1
+          ? Math.max(1, Math.ceil(this.zoomLevel) - 1)
+          : Math.max(MIN_ZOOM, this.zoomLevel - ZOOM_STEP);
+      this.setZoom(next);
     } else {
-      this.setZoom(Math.min(MAX_ZOOM, this.zoomLevel + ZOOM_STEP));
+      const next =
+        this.zoomLevel >= 1
+          ? Math.min(MAX_ZOOM, Math.floor(this.zoomLevel) + 1)
+          : Math.min(1, this.zoomLevel + ZOOM_STEP);
+      this.setZoom(next);
     }
   };
 

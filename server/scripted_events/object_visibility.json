@@ -1,5 +1,13 @@
 [
   {
+    "mapId": 3,
+    "mapName": "CERULEAN_CITY",
+    "objectName": "CeruleanCity_NPC_10",
+    "visible": false,
+    "requiresFlag": "EVENT_HALL_OF_FAME_DONE",
+    "label": "HallOfFame_CeruleanCaveGuard_HiddenAfterChampion"
+  },
+  {
     "mapId": 159,
     "mapName": "SEAFOAM_ISLANDS_B1F",
     "objectName": "SeafoamIslandsB1F_NPC_1",

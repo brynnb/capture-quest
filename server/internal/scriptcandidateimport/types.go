@@ -152,6 +152,7 @@ type candidateAction struct {
 	PromptLines       []string              `json:"promptLines"`
 	YesLines          []string              `json:"yesLines"`
 	NoLines           []string              `json:"noLines"`
+	NoMovements       []string              `json:"noMovements"`
 	ContinueOnNo      bool                  `json:"continueOnNo"`
 	StopOnYes         bool                  `json:"stopOnYes"`
 	Destination       *candidateDestination `json:"destination"`

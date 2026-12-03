@@ -24,7 +24,7 @@ Actions
   - dialogue:  [That's it! I hate to admit
 it, but you are a POKÉMON master!]
   - dialogue:  [I still can't
-believe my dragons lost to you, (PLAYER)! You are now the
+believe my dragons lost to you, {PLAYER}! You are now the
 POKÉMON LEAGUE champion! ...Or, you would
 have been, but you have one more challenge ahead. You have to face
 another trainer! His name is... {RIVAL}!

@@ -89,8 +89,25 @@
       "speaker": "OAK"
     },
     {
+      "type": "move",
+      "actor": "OAK",
+      "movements": [
+        "UP",
+        "UP"
+      ]
+    },
+    {
       "type": "hideActor",
       "actor": "OAK"
+    },
+    {
+      "type": "movePlayer",
+      "movements": [
+        "LEFT",
+        "UP",
+        "UP",
+        "UP"
+      ]
     },
     {
       "type": "unlockInput"
@@ -98,7 +115,7 @@
   ],
   "warp": {
     "mapId": 118,
-    "x": 5,
+    "x": 4,
     "y": 7
   }
 }

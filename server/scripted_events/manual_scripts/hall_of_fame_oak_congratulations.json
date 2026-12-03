@@ -5,7 +5,6 @@
     "type": "map_script"
   },
   "requiresFlag": "EVENT_BEAT_CHAMPION_RIVAL",
-  "requiresFlagAbsent": "EVENT_HALL_OF_FAME_DONE",
   "setsFlags": [
     "EVENT_HALL_OF_FAME_DONE"
   ],
@@ -14,11 +13,19 @@
       "type": "lockInput"
     },
     {
-      "x": 5,
-      "y": 3,
-      "type": "showActor",
-      "actor": "OAK",
-      "sprite": "SPRITE_OAK"
+      "type": "movePlayer",
+      "movements": [
+        "UP",
+        "UP",
+        "UP",
+        "UP",
+        "UP"
+      ]
+    },
+    {
+      "type": "facePlayer",
+      "actor": "__PLAYER__",
+      "direction": "RIGHT"
     },
     {
       "type": "facePlayer",
@@ -60,15 +67,72 @@
       "fadeType": "out"
     },
     {
-      "type": "hideActor",
-      "actor": "OAK"
-    },
-    {
       "flag": "EVENT_HALL_OF_FAME_DONE",
       "type": "setFlag"
     },
     {
+      "flag": "EVENT_BEAT_LORELEIS_ROOM_TRAINER_0",
+      "type": "resetFlag"
+    },
+    {
+      "flag": "EVENT_AUTOWALKED_INTO_LORELEIS_ROOM",
+      "type": "resetFlag"
+    },
+    {
+      "flag": "EVENT_LORELEI_POST_BATTLE_DONE",
+      "type": "resetFlag"
+    },
+    {
+      "flag": "EVENT_BEAT_BRUNOS_ROOM_TRAINER_0",
+      "type": "resetFlag"
+    },
+    {
+      "flag": "EVENT_AUTOWALKED_INTO_BRUNOS_ROOM",
+      "type": "resetFlag"
+    },
+    {
+      "flag": "EVENT_BRUNO_POST_BATTLE_DONE",
+      "type": "resetFlag"
+    },
+    {
+      "flag": "EVENT_BEAT_AGATHAS_ROOM_TRAINER_0",
+      "type": "resetFlag"
+    },
+    {
+      "flag": "EVENT_AUTOWALKED_INTO_AGATHAS_ROOM",
+      "type": "resetFlag"
+    },
+    {
+      "flag": "EVENT_AGATHA_POST_BATTLE_DONE",
+      "type": "resetFlag"
+    },
+    {
+      "flag": "EVENT_BEAT_LANCES_ROOM_TRAINER_0",
+      "type": "resetFlag"
+    },
+    {
+      "flag": "EVENT_BEAT_LANCE",
+      "type": "resetFlag"
+    },
+    {
+      "flag": "EVENT_LANCES_ROOM_LOCK_DOOR",
+      "type": "resetFlag"
+    },
+    {
+      "flag": "EVENT_BEAT_CHAMPION_RIVAL",
+      "type": "resetFlag"
+    },
+    {
+      "flag": "EVENT_CHAMPIONS_ROOM_COMPLETE",
+      "type": "resetFlag"
+    },
+    {
       "type": "unlockInput"
     }
-  ]
+  ],
+  "warp": {
+    "mapId": 38,
+    "x": 3,
+    "y": 6
+  }
 }

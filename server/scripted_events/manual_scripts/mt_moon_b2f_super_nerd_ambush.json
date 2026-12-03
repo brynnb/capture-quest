@@ -1,0 +1,51 @@
+{
+  "scriptLabel": "MtMoonB2FSuperNerdAmbush",
+  "mapName": "MT_MOON_B2F",
+  "trigger": {
+    "type": "coord",
+    "label": "MtMoonB2FSuperNerdAmbushCoords",
+    "source": "capturequest",
+    "coordinates": [
+      {
+        "mapName": "MT_MOON_B2F",
+        "mapId": 61,
+        "x": 13,
+        "y": 8
+      }
+    ]
+  },
+  "requiresFlagAbsent": "EVENT_BEAT_MT_MOON_EXIT_SUPER_NERD",
+  "actions": [
+    {
+      "type": "lockInput"
+    },
+    {
+      "type": "dialogue",
+      "speaker": "SUPER NERD",
+      "lines": [
+        "Hey, stop!",
+        "I found these fossils! They're both mine!"
+      ]
+    },
+    {
+      "type": "startTrainerBattle",
+      "trainerClass": "SUPER_NERD",
+      "partyIndex": 2,
+      "trainerName": "SUPER NERD",
+      "winFlag": "EVENT_BEAT_MT_MOON_EXIT_SUPER_NERD",
+      "postWinActions": [
+        {
+          "type": "dialogue",
+          "speaker": "SUPER NERD",
+          "lines": [
+            "All right. Then this is mine!",
+            "We'll each take one! No being greedy!"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "unlockInput"
+    }
+  ]
+}

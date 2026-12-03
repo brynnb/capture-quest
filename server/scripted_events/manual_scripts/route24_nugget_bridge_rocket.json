@@ -23,13 +23,6 @@
       "type": "lockInput"
     },
     {
-      "x": 191,
-      "y": -219,
-      "type": "showActor",
-      "actor": "ROCKET",
-      "sprite": "SPRITE_COOLTRAINER_M"
-    },
-    {
       "type": "facePlayer",
       "actor": "ROCKET",
       "direction": "LEFT"

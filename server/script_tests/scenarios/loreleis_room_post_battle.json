@@ -7,7 +7,7 @@
     "x": 4,
     "y": 10,
     "direction": "UP",
-    "flags": ["EVENT_BEAT_LORELEI"],
+    "flags": ["EVENT_BEAT_LORELEIS_ROOM_TRAINER_0"],
     "party": [{ "speciesId": 6, "level": 60 }],
     "inventory": [],
     "hiddenObjects": []
@@ -15,7 +15,7 @@
   "trigger": { "type": "map_script", "mapName": "LORELEIS_ROOM" },
   "expect": {
     "scriptLabel": "LoreleisRoomLoreleiPostBattle",
-    "flagsPresent": ["EVENT_BEAT_LORELEI", "EVENT_LORELEI_POST_BATTLE_DONE"],
+    "flagsPresent": ["EVENT_BEAT_LORELEIS_ROOM_TRAINER_0", "EVENT_LORELEI_POST_BATTLE_DONE"],
     "actionTypesContains": ["dialogue", "setFlag", "setsFlags"],
     "activeBattleAbsent": true
   }

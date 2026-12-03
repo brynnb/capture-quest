@@ -31,8 +31,8 @@
     ],
     "partySpecies": [6],
     "finalMapName": "HALL_OF_FAME",
-    "finalX": 5,
+    "finalX": 4,
     "finalY": 7,
-    "actionTypesContains": ["dialogue", "showActor", "move", "setsFlags", "warp"]
+    "actionTypesContains": ["dialogue", "showActor", "move", "movePlayer", "setsFlags", "warp"]
   }
 }

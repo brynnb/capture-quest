@@ -4,7 +4,7 @@
   "trigger": {
     "type": "map_script"
   },
-  "requiresFlag": "EVENT_BEAT_BRUNO",
+  "requiresFlag": "EVENT_BEAT_BRUNOS_ROOM_TRAINER_0",
   "requiresFlagAbsent": "EVENT_BRUNO_POST_BATTLE_DONE",
   "setsFlags": [
     "EVENT_BRUNO_POST_BATTLE_DONE"

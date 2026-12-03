@@ -4,7 +4,7 @@ Character: ScriptSimLoreleiPostBattle
 
 Initial state
   location: LORELEIS_ROOM[245] (4,10)
-  flags: EVENT_BEAT_LORELEI
+  flags: EVENT_BEAT_LORELEIS_ROOM_TRAINER_0
   party:
     slot 0: #6 CHARIZARD L60 moves RAGE, SLASH, FLAMETHROWER, FIRE_SPIN
   inventory:
@@ -29,7 +29,7 @@ Actions
 
 Final state
   location: LORELEIS_ROOM[245] (4,10)
-  flags: EVENT_BEAT_LORELEI, EVENT_LORELEI_POST_BATTLE_DONE
+  flags: EVENT_BEAT_LORELEIS_ROOM_TRAINER_0, EVENT_LORELEI_POST_BATTLE_DONE
   party:
     slot 0: #6 CHARIZARD L60 moves RAGE, SLASH, FLAMETHROWER, FIRE_SPIN
   inventory:

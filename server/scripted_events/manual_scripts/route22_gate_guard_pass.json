@@ -1,0 +1,52 @@
+{
+  "scriptLabel": "Route22GateGuardPass",
+  "mapName": "ROUTE_22_GATE",
+  "trigger": {
+    "type": "coord",
+    "label": "Route22GateGuardCoords",
+    "source": "capturequest",
+    "coordinates": [
+      {
+        "mapName": "ROUTE_22_GATE",
+        "mapId": 193,
+        "x": 4,
+        "y": 2
+      },
+      {
+        "mapName": "ROUTE_22_GATE",
+        "mapId": 193,
+        "x": 5,
+        "y": 2
+      }
+    ]
+  },
+  "requiresFlag": "EVENT_GOT_BOULDERBADGE",
+  "requiresFlagAbsent": "EVENT_PASSED_ROUTE22_GATE",
+  "setsFlags": [
+    "EVENT_PASSED_ROUTE22_GATE"
+  ],
+  "actions": [
+    {
+      "type": "lockInput"
+    },
+    {
+      "type": "dialogue",
+      "speaker": "GUARD",
+      "lines": [
+        "Oh! That is the BOULDERBADGE!",
+        "Go right ahead!"
+      ]
+    },
+    {
+      "type": "playSFX",
+      "sfxConstant": "SFX_GET_ITEM_1"
+    },
+    {
+      "type": "setFlag",
+      "flag": "EVENT_PASSED_ROUTE22_GATE"
+    },
+    {
+      "type": "unlockInput"
+    }
+  ]
+}

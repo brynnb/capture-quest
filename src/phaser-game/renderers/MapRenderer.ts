@@ -1,4 +1,5 @@
 import { Scene } from "phaser";
+import { IS_LOCAL_DEV } from "@/config";
 import { PhaserTile, PhaserActor, PhaserWarp } from "@/net/generated/world_api";
 import useGameStatusStore from "@/stores/GameStatusStore";
 import { TILE_SIZE } from "../constants";
@@ -1982,6 +1983,7 @@ export class MapRenderer {
    * Load tile animation definitions from the server and start the animation loop.
    */
   private async loadTileAnimations(): Promise<void> {
+    if (!IS_LOCAL_DEV) return;
     try {
       const resp = await fetch("/api/tiles/animations");
       const data = await resp.json();

@@ -1,0 +1,57 @@
+{
+  "scriptLabel": "Route22GateGuardBlocked",
+  "mapName": "ROUTE_22_GATE",
+  "trigger": {
+    "type": "coord",
+    "label": "Route22GateGuardCoords",
+    "source": "capturequest",
+    "coordinates": [
+      {
+        "mapName": "ROUTE_22_GATE",
+        "mapId": 193,
+        "x": 4,
+        "y": 2
+      },
+      {
+        "mapName": "ROUTE_22_GATE",
+        "mapId": 193,
+        "x": 5,
+        "y": 2
+      }
+    ]
+  },
+  "requiresFlagAbsent": "EVENT_GOT_BOULDERBADGE",
+  "actions": [
+    {
+      "type": "lockInput"
+    },
+    {
+      "type": "dialogue",
+      "speaker": "GUARD",
+      "lines": [
+        "Only truly skilled trainers are allowed through.",
+        "You don't have the BOULDERBADGE yet!"
+      ]
+    },
+    {
+      "type": "playSFX",
+      "sfxConstant": "SFX_DENIED"
+    },
+    {
+      "type": "dialogue",
+      "speaker": "GUARD",
+      "lines": [
+        "The rules are rules. I can't let you pass."
+      ]
+    },
+    {
+      "type": "movePlayer",
+      "movements": [
+        "DOWN"
+      ]
+    },
+    {
+      "type": "unlockInput"
+    }
+  ]
+}

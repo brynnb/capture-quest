@@ -144,6 +144,17 @@ func runCutsceneMutation(executionCtx context.Context, ctx CutsceneActionContext
 				return nil
 			}
 			if completion.Cancel {
+				if actions, err := DecodeCutsceneActions(plan.Event.Script.Actions); err == nil {
+					for _, action := range actions {
+						if action.Type == "choice" && len(action.NoMovements) > 0 {
+							mutation.position = &cutscenePosition{mapID: plan.Event.MapID, x: plan.Event.X, y: plan.Event.Y}
+							if _, moveErr := applyMovePlayerAction(ctx, CutsceneAction{Type: "movePlayer", Movements: action.NoMovements}, charID); moveErr != nil {
+								return moveErr
+							}
+							break
+						}
+					}
+				}
 				return resolveCutscenePlanIn(tx, charID, completion, false)
 			}
 			script = &completion.Event.Script

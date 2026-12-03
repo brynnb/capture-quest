@@ -25,6 +25,11 @@
       "fadeType": "out"
     },
     {
+      "ms": 600,
+      "type": "screenFade",
+      "fadeType": "in"
+    },
+    {
       "flag": "EVENT_SS_ANNE_LEFT",
       "type": "setFlag"
     },

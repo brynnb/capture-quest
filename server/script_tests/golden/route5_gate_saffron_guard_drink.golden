@@ -4,7 +4,7 @@ Character: ScriptSimSaffronGuard
 
 Initial state
   location: ROUTE_5_GATE[70] (1,4)
-  flags: EVENT_GOT_FRESH_WATER
+  flags: none
   party:
     slot 0: #6 CHARIZARD L38 moves EMBER, LEER, RAGE, SLASH
   inventory:
@@ -29,7 +29,7 @@ Actions
 
 Final state
   location: ROUTE_5_GATE[70] (1,4)
-  flags: EVENT_GOT_FRESH_WATER, EVENT_SAFFRON_GUARDS_OPENED
+  flags: EVENT_SAFFRON_GUARDS_OPENED
   party:
     slot 0: #6 CHARIZARD L38 moves EMBER, LEER, RAGE, SLASH
   inventory:

@@ -35,7 +35,7 @@ Final state
     none
 
 Event tile states
-  AgathaExitBlockClosed_0_0 (0,4): tile=261 collision=0
-  AgathaExitBlockClosed_0_1 (0,5): tile=484 collision=1
-  AgathaExitBlockClosed_1_0 (1,4): tile=261 collision=0
-  AgathaExitBlockClosed_1_1 (1,5): tile=484 collision=1
+  AgathaExitBlockClosed_0_0 (4,0): tile=50 collision=0
+  AgathaExitBlockClosed_0_1 (4,1): tile=36 collision=1
+  AgathaExitBlockClosed_1_0 (5,0): tile=50 collision=0
+  AgathaExitBlockClosed_1_1 (5,1): tile=36 collision=1
