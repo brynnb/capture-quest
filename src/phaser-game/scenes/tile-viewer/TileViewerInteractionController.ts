@@ -8,6 +8,8 @@ import { PhaserActor } from "@/net/generated/world_api";
 import usePokemonPCStore from "@/stores/PokemonPCStore";
 import type { PCInteractionSource } from "@/net/generated/world_api";
 import useGameStatusStore from "@/stores/GameStatusStore";
+import useAutoplayStore from "@/stores/AutoplayStore";
+import usePlayerInteractionStore from "@/stores/PlayerInteractionStore";
 import usePokemonDialogueStore from "@/stores/PokemonDialogueStore";
 import useSlotMachineStore from "@/stores/SlotMachineStore";
 import { TILE_SIZE } from "../../constants";
@@ -218,7 +220,10 @@ export class TileViewerInteractionController {
     // includes pending receipts, which must not delay a fresh movement intent.
     // Sampling here still retires held keys promptly when a panel opens.
     const dir = this.getKeyboardDirection();
-    if (dir) movement.handleKeyboardMove(dir);
+    if (dir) {
+      useAutoplayStore.getState().notifyManualInput();
+      movement.handleKeyboardMove(dir);
+    }
 
     if (
       this.cursors &&
@@ -326,6 +331,8 @@ export class TileViewerInteractionController {
       pointer.y,
     );
 
+    useAutoplayStore.getState().notifyManualInput();
+
     if (gameStatus.isWarpMode) {
       void this.handleWarpModeClick(worldPoint.x, worldPoint.y);
       return;
@@ -333,6 +340,28 @@ export class TileViewerInteractionController {
 
     const clickTileX = Math.floor(worldPoint.x / TILE_SIZE);
     const clickTileY = Math.floor(worldPoint.y / TILE_SIZE);
+    const myCharId = usePlayerCharacterStore.getState().characterProfile.id;
+    const clickedRemotePlayer = this.deps
+      .actors()
+      .find(
+        (a) =>
+          a.objectType === "player" &&
+          typeof a.internalId === "number" &&
+          a.internalId > 0 &&
+          a.internalId !== myCharId &&
+          a.x === clickTileX &&
+          a.y === clickTileY,
+      );
+    if (clickedRemotePlayer && clickedRemotePlayer.internalId) {
+      usePlayerInteractionStore.getState().openPlayerMenu({
+        characterId: clickedRemotePlayer.internalId,
+        actorId: clickedRemotePlayer.id,
+        name: clickedRemotePlayer.name || "Trainer",
+        spriteName: clickedRemotePlayer.spriteName,
+      });
+      return;
+    }
+
     const pcSource = this.pcSources().find(source => source.x === clickTileX && (source.y === clickTileY || source.y + 1 === clickTileY));
     if (pcSource) {
       this.requestPokemonPCInteraction(pcSource);
@@ -555,6 +584,21 @@ export class TileViewerInteractionController {
 
   private async handleActorClicked(actor: PhaserActor): Promise<void> {
     if (this.deps.isWorldInputFrozen()) return;
+    const myCharId = usePlayerCharacterStore.getState().characterProfile.id;
+    if (
+      actor.objectType === "player" &&
+      typeof actor.internalId === "number" &&
+      actor.internalId > 0 &&
+      actor.internalId !== myCharId
+    ) {
+      usePlayerInteractionStore.getState().openPlayerMenu({
+        characterId: actor.internalId,
+        actorId: actor.id,
+        name: actor.name || "Trainer",
+        spriteName: actor.spriteName,
+      });
+      return;
+    }
     this.actorInteractionGeneration += 1;
     this.actorInteractionDemand?.abort();
     const demand=new AbortController();this.actorInteractionDemand=demand;

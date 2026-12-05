@@ -31,6 +31,7 @@ import usePlayerCharacterStore from "@/stores/PlayerCharacterStore";
 import usePokeBattleStore from "@/stores/PokeBattleStore";
 import useAudioActivityStore from "@/stores/AudioActivityStore";
 import useTileEditorStore from "@/stores/TileEditorStore";
+import { autoplayController } from "@/autoplay/AutoplayController";
 import {
   getWorldInputFreezeReason,
 } from "../utils/worldInputGuard";
@@ -768,6 +769,31 @@ export class TileViewer extends Scene {
       this.interactionController.getKeyboardDirection(),
     );
     this.interactionController.setup();
+
+    autoplayController.registerSceneBridge({
+      getCurrentMapId: () => this.mapInfo?.id ?? 0,
+      getPlayerPosition: () => {
+        const pos = this.playerMovementController?.getCurrentPosition();
+        return pos ? { x: pos.x, y: pos.y } : null;
+      },
+      getActors: () => this.actors,
+      getWarps: () => this.warpManager?.getWarps() ?? [],
+      getTiles: () => this.tiles,
+      isMoving: () => this.playerMovementController?.getIsMoving() ?? false,
+      isInputFrozen: () => this.isWorldInputFrozen(),
+      walkToTile: (tileX, tileY) => {
+        this.playerMovementController?.handleTileClick(
+          tileX * TILE_SIZE + TILE_SIZE / 2,
+          tileY * TILE_SIZE + TILE_SIZE / 2,
+        );
+      },
+      interactWithActor: (actor) => {
+        this.events.emit("actorClicked", actor);
+      },
+      activateWarp: (warp) => {
+        this.events.emit("warpClicked", warp);
+      },
+    });
 
     // Configure camera to ignore UI elements
     this.cameraController.configureIgnoreElements(
@@ -2119,6 +2145,7 @@ export class TileViewer extends Scene {
   }
 
   cleanupResources() {
+    autoplayController.registerSceneBridge(null);
     this.actorDespawnMarkers.clear();
     window.removeEventListener("cq:fishingUse",this.fishingUseHandler);
     window.removeEventListener("cq:stateFieldUse",this.stateFieldUseHandler);

@@ -12,7 +12,10 @@ import {
   FiMap,
   FiMenu,
   FiMessageSquare,
+  FiPause,
+  FiPlay,
   FiSettings,
+  FiSliders,
   FiTool,
   FiUser,
   FiUsers,
@@ -34,6 +37,8 @@ import { cancelActiveCutscene } from "@/phaser-game/services/CutsceneService";
 import { IS_LOCAL_DEV } from "@/config";
 import useWorldDebugStore from "@/stores/WorldDebugStore";
 import useDebugSceneStore from "@/stores/DebugSceneStore";
+import useAutoplayStore from "@/stores/AutoplayStore";
+import { AutoplaySettingsModal } from "@/components/Interface/AutoplaySettingsModal";
 import { canPresentTileManager } from "@/components/TileEditor/tileEditorAvailability";
 
 const HudLayer = styled.div`
@@ -387,6 +392,29 @@ const MobileChatToggle = styled.button<{ $open: boolean }>`
   }
 `;
 
+const AutoplayStatus = styled.div<{ $paused: boolean }>`
+  margin-top: 6px;
+  padding: 7px 9px;
+  border-radius: 10px;
+  background: ${({ $paused }) =>
+    $paused ? "rgba(255, 241, 204, 0.85)" : "rgba(220, 252, 231, 0.85)"};
+  border: 1px solid ${({ $paused }) =>
+    $paused ? "rgba(180, 122, 24, 0.45)" : "rgba(34, 139, 78, 0.45)"};
+  color: #1f2358;
+  font-size: 11px;
+  line-height: 1.35;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+
+  strong {
+    font-size: 10px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: ${({ $paused }) => ($paused ? "#92570a" : "#166534")};
+  }
+`;
+
 function useCompactViewport(): boolean {
   const [compact, setCompact] = useState(false);
 
@@ -441,6 +469,17 @@ const BottomHUD = () => {
   const { characterProfile } = usePlayerCharacterStore();
   const { tileInfo, viewMode } = useWorldDebugStore();
   const { isOpen: isDebugSceneOpen, toggleOpen: toggleDebugScene } = useDebugSceneStore();
+  const {
+    enabled: isAutoplayEnabled,
+    pausedByManualInput: isAutoplayPaused,
+    isSettingsOpen: isAutoplaySettingsOpen,
+    statusText: autoplayStatusText,
+    completedMilestones: autoplayCompletedMilestones,
+    totalMilestones: autoplayTotalMilestones,
+    toggleEnabled: toggleAutoplay,
+    resumeFromManualPause: resumeAutoplay,
+    setSettingsOpen: setAutoplaySettingsOpen,
+  } = useAutoplayStore();
 
   useEffect(() => {
     const enteringCompact = compact && previousCompact.current !== true;
@@ -589,6 +628,48 @@ const BottomHUD = () => {
           </RailSection>
 
           <RailSection>
+            <SectionLabel>Autoplay</SectionLabel>
+            <ButtonGrid>
+              <RailButton
+                type="button"
+                $active={isAutoplayEnabled && !isAutoplayPaused}
+                onClick={() =>
+                  runRailAction(
+                    isAutoplayEnabled && isAutoplayPaused
+                      ? resumeAutoplay
+                      : toggleAutoplay,
+                  )
+                }
+                data-testid="autoplay-toggle"
+              >
+                {isAutoplayEnabled && !isAutoplayPaused ? <FiPause /> : <FiPlay />}
+                {isAutoplayEnabled
+                  ? isAutoplayPaused
+                    ? "Resume"
+                    : "Stop Auto"
+                  : "Autoplay"}
+              </RailButton>
+              <RailButton
+                type="button"
+                $active={isAutoplaySettingsOpen}
+                onClick={() => runRailAction(() => setAutoplaySettingsOpen(!isAutoplaySettingsOpen))}
+                data-testid="autoplay-settings-toggle"
+              >
+                <FiSliders /> Settings
+              </RailButton>
+            </ButtonGrid>
+            {isAutoplayEnabled && (
+              <AutoplayStatus $paused={isAutoplayPaused} data-testid="autoplay-status">
+                <strong>
+                  {isAutoplayPaused ? "Paused (Manual Input)" : "Autoplay Active"} ·{" "}
+                  {autoplayCompletedMilestones}/{autoplayTotalMilestones}
+                </strong>
+                <span>{autoplayStatusText}</span>
+              </AutoplayStatus>
+            )}
+          </RailSection>
+
+          <RailSection>
             <SectionLabel>System</SectionLabel>
             <ButtonGrid>
               <RailButton $active={isOptionsOpen} onClick={() => runRailAction(toggleOptions)}>
@@ -645,6 +726,7 @@ const BottomHUD = () => {
         </DialogueWidth>
       </DialogueAnchor>
       <MobileControls />
+      <AutoplaySettingsModal />
     </HudLayer>
   );
 };

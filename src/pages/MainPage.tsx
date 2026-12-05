@@ -13,6 +13,7 @@ import HelpDisplay from "@/components/Interface/HelpDisplay";
 import BottomHUD from "@components/Import/BottomHUD";
 import PartyPokemonHUD from "@/components/Interface/PartyPokemonHUD";
 import PokeMartShop from "@/components/Interface/PokeMartShop";
+import PlayerInteractionOverlay from "@/components/Interface/PlayerInteractionOverlay";
 import PokemonPC from "@/components/Interface/PokemonPC";
 import SlotMachine from "@/components/Interface/SlotMachine";
 import TileEditorPanel from "@/components/TileEditor/TileEditorPanel";
@@ -333,6 +334,7 @@ const MainPage: React.FC = () => {
       <PokeMartShop />
       <PokemonPC />
       <SlotMachine />
+      <PlayerInteractionOverlay />
     </GameScreenRoot>
   );
 };

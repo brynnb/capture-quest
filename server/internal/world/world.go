@@ -45,8 +45,9 @@ type WorldHandler struct {
 	SpinTiles        *SpinTileManager          `json:"spinTiles,omitempty"`
 	WarpTiles        *WarpTileManager          `json:"warpTiles,omitempty"`
 	phaserWarps      *phaserWarpManager
-	Safari           *SafariZoneManager `json:"-"`
-	CutTiles         *CutTileManager    `json:"-"`
+	Safari           *SafariZoneManager  `json:"-"`
+	CutTiles         *CutTileManager     `json:"-"`
+	tradeManager     *PlayerTradeManager
 	publicChatSinkMu sync.RWMutex
 	publicChatSink   func(ChatMessageBroadcast)
 }
@@ -67,6 +68,7 @@ func NewWorldHandler(ctx context.Context, sessionManager *session.SessionManager
 		PlayerMovement: nil, // Will be set below
 		ActorRegistry:  NewActorRegistry(),
 		CutTiles:       NewCutTileManager(),
+		tradeManager:   newPlayerTradeManager(),
 	}
 	registry.WH = wh
 	if err := wh.Economy.ValidateSchema(ctx); err != nil {
@@ -180,6 +182,7 @@ func (wh *WorldHandler) cleanupCharacterSession(ctx context.Context, ses *sessio
 		return nil
 	}
 	log.Printf("[WORLD] Retiring character %d (%s) from session %d", charID, char.Name, ses.SessionID)
+	wh.cancelTradesForCharacter(charID, fmt.Sprintf("%s disconnected.", char.Name))
 	wh.PlayerMovement.unregisterPlayer(charID)
 	playtimeID, playtimeTotal := ses.FinishPlaytime(time.Now())
 	accountID := ses.AccountID

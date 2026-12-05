@@ -143,6 +143,10 @@ func NewWorldOpCodeRegistry() *HandlerRegistry {
 		opcodes.TileEditorUndoRequest:     HandleTileEditorUndo,
 		opcodes.TilePropertiesRequest:     HandleTilePropertiesRequest,
 		opcodes.TilePropertyUpdateRequest: HandleTilePropertyUpdate,
+		// Player-to-player interaction & trading
+		opcodes.PlayerTradeRequest:        HandlePlayerTradeRequest,
+		opcodes.PlayerInspectRequest:      HandlePlayerInspectRequest,
+		opcodes.PlayerBattleInviteRequest: HandlePlayerBattleInviteRequest,
 	}
 
 	globalOpcodes := make(map[opcodes.OpCode]bool)

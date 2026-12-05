@@ -131,4 +131,46 @@ func init() {
 			sendCommandResponse(ses, strings.Join(lines, "\n"))
 		},
 	})
+
+	// /w <player> <message> — send a private whisper to another online player
+	whisperHandler := func(ses *session.Session, args string, wh *WorldHandler) {
+		if !ses.HasValidClient() || ses.Client.CharData().ID == 0 {
+			sendCommandError(ses, "You must be in the world to whisper.")
+			return
+		}
+		parts := strings.SplitN(strings.TrimSpace(args), " ", 2)
+		if len(parts) < 2 || strings.TrimSpace(parts[1]) == "" {
+			sendCommandError(ses, "Usage: /w <player> <message>")
+			return
+		}
+		targetName := strings.TrimSpace(parts[0])
+		msgText := strings.TrimSpace(parts[1])
+		targetSes := wh.findOnlineSessionByCharacterName(targetName)
+		if targetSes == nil || !targetSes.HasValidClient() {
+			sendCommandError(ses, fmt.Sprintf("Player %s is not online.", targetName))
+			return
+		}
+		senderName := ses.Client.CharData().Name
+		actualTargetName := targetSes.Client.CharData().Name
+		targetSes.SendStreamJSON(ChatMessageBroadcast{
+			Text:        fmt.Sprintf("[From %s]: %s", senderName, msgText),
+			MessageType: "system",
+		}, opcodes.ChatMessageBroadcast)
+		ses.SendStreamJSON(ChatMessageBroadcast{
+			Text:        fmt.Sprintf("[To %s]: %s", actualTargetName, msgText),
+			MessageType: "system",
+		}, opcodes.ChatMessageBroadcast)
+	}
+	RegisterChatCommand(&ChatCommand{
+		Name:        "w",
+		Description: "Whisper another online player: /w <player> <message>",
+		MinStatus:   0,
+		Handler:     whisperHandler,
+	})
+	RegisterChatCommand(&ChatCommand{
+		Name:        "whisper",
+		Description: "Whisper another online player: /whisper <player> <message>",
+		MinStatus:   0,
+		Handler:     whisperHandler,
+	})
 }

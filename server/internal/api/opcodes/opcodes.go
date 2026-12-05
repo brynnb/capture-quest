@@ -234,4 +234,11 @@ const (
 	CharacterListRequest          OpCode = 205
 	CharacterListResponse         OpCode = 206
 	CharacterDeleteResponse       OpCode = 207
+	// Player-to-player interaction & trading opcodes.
+	PlayerTradeRequest        OpCode = 208
+	PlayerTradeUpdateNotify   OpCode = 209
+	PlayerInspectRequest      OpCode = 210
+	PlayerInspectResponse     OpCode = 211
+	PlayerBattleInviteRequest OpCode = 212
+	PlayerBattleInviteNotify  OpCode = 213
 )

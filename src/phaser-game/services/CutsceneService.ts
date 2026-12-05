@@ -467,7 +467,16 @@ function removeCancelListenersForRun(runId: number): void {
   }
 }
 
+let instantDelaysForSimulation = false;
+
+export function setCutsceneInstantDelays(enabled: boolean): void {
+  instantDelaysForSimulation = enabled;
+}
+
 function delay(ms: number, runId: number): Promise<boolean> {
+  if (instantDelaysForSimulation) {
+    return Promise.resolve(isActiveRun(runId));
+  }
   return new Promise((resolve) => {
     let settled = false;
     let offCancel = () => {};

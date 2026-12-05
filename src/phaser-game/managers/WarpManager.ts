@@ -98,6 +98,10 @@ export class WarpManager {
     return this.warpLookup.get(`${x},${y}`) ?? null;
   }
 
+  getWarps(): PhaserWarp[] {
+    return Array.from(this.warpLookup.values());
+  }
+
   /**
    * Normal warp activation awaits a server-resolved, committed destination.
    */

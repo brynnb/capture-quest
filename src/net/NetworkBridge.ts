@@ -256,6 +256,18 @@ export class NetworkBridge {
         this.handleDebugGivePowerPokemonResponse(data as Record<string, unknown>);
         break;
 
+      case OpCodes.PlayerTradeUpdateNotify:
+        this.handlePlayerTradeUpdateNotify(data as Record<string, unknown>);
+        break;
+
+      case OpCodes.PlayerInspectResponse:
+        this.handlePlayerInspectResponse(data as Record<string, unknown>);
+        break;
+
+      case OpCodes.PlayerBattleInviteNotify:
+        this.handlePlayerBattleInviteNotify(data as Record<string, unknown>);
+        break;
+
       default:
         // Opcode not handled by JSON bridge
         break;
@@ -466,6 +478,39 @@ export class NetworkBridge {
           `Power Pokémon failed: ${(data.error as string) || "unknown error"}`
         );
       }
+    });
+  }
+
+  private handlePlayerTradeUpdateNotify(data: Record<string, unknown>) {
+    import("@/stores/PlayerInteractionStore").then(({ default: usePlayerInteractionStore }) => {
+      usePlayerInteractionStore.getState().applyTradeUpdate(
+        data as unknown as import("@/stores/PlayerInteractionStore").PlayerTradeState,
+      );
+    });
+  }
+
+  private handlePlayerInspectResponse(data: Record<string, unknown>) {
+    import("@/stores/PlayerInteractionStore").then(({ default: usePlayerInteractionStore }) => {
+      usePlayerInteractionStore.getState().applyInspectResponse(data as {
+        success: boolean;
+        characterId?: number;
+        name?: string;
+        badges?: string[];
+        badgeCount?: number;
+        pokedexSeen?: number;
+        pokedexCaught?: number;
+        partyCount?: number;
+        timePlayed?: number;
+        error?: string;
+      });
+    });
+  }
+
+  private handlePlayerBattleInviteNotify(data: Record<string, unknown>) {
+    import("@/stores/PlayerInteractionStore").then(({ default: usePlayerInteractionStore }) => {
+      usePlayerInteractionStore.getState().applyBattleInviteUpdate(
+        data as unknown as import("@/stores/PlayerInteractionStore").PlayerBattleInviteState,
+      );
     });
   }
 }

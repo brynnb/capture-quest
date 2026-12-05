@@ -13,6 +13,7 @@ import { sendCQInventoryRequest } from "@/phaser-game/services/PhaserNetworkServ
 import { sendBattleAction, sendBattleSwitch, sendMoveLearningChoice } from "@/phaser-game/services/BattleCommandService";
 import AudioManager from "@/services/audio/AudioManager";
 import { sfxPathForConstant } from "@/services/audio/pokemonMusic";
+import { TradeAndEvolutionStage } from "@/components/Interface/TradeAndEvolutionStage";
 
 // --- Type color map (Gen 1 palette-inspired) ---
 const typeColors: Record<string, string> = {
@@ -964,6 +965,13 @@ const MoveLearnPanel: React.FC<{
 // --- Component ---
 
 const PokeBattleDisplay: React.FC = () => {
+  const [pendingEvolution, setPendingEvolution] = useState<{
+    fromSpeciesId: number;
+    fromName: string;
+    toSpeciesId: number;
+    toName: string;
+  } | null>(null);
+
   const {
     isInBattle,
     battleCommandPending,
@@ -1080,10 +1088,16 @@ const PokeBattleDisplay: React.FC = () => {
             void AudioManager.playSFX(sfxPath, 0.75);
           }
         }
-        // On evolution event, immediately update the player sprite to the evolved form
+        // On evolution event, launch the HD Evolution cutscene & update player sprite
         if (event.type === "evolution" && event.evolvedSpeciesId) {
           const current = usePokeBattleStore.getState().playerPokemon;
           if (current && current.id !== event.evolvedSpeciesId) {
+            setPendingEvolution({
+              fromSpeciesId: current.id,
+              fromName: current.name,
+              toSpeciesId: event.evolvedSpeciesId,
+              toName: event.evolvedName ?? current.name,
+            });
             usePokeBattleStore.setState({
               playerPokemon: {
                 ...current,
@@ -1812,6 +1826,16 @@ const PokeBattleDisplay: React.FC = () => {
           </TextBox>
         )}
       </BattleWindow>
+      {pendingEvolution && (
+        <TradeAndEvolutionStage
+          mode="evolution"
+          fromSpeciesId={pendingEvolution.fromSpeciesId}
+          fromName={pendingEvolution.fromName}
+          toSpeciesId={pendingEvolution.toSpeciesId}
+          toName={pendingEvolution.toName}
+          onComplete={() => setPendingEvolution(null)}
+        />
+      )}
     </BattleOverlay>
   );
 };
